@@ -1,29 +1,53 @@
 # SubConverter
 
-Merge subscriptions into a single Mihomo or Concord profile at `output/Clash.yaml`. Smart or latency tests select general routes. AI traffic uses ordered fallback.
+[![Checks](https://github.com/yliu-cs/subconverter/actions/workflows/checks.yml/badge.svg)](https://github.com/yliu-cs/subconverter/actions/workflows/checks.yml) [MIT license](LICENSE)
 
-## Android QR subscription
+SubConverter merges proxy subscriptions into one validated FlClash profile for Mihomo or Concord. Refresh public routing rules while your private subscriptions are closed, and keep the same local subscription URL across updates.
 
-1. Connect your phone and Mac to the same trusted Wi-Fi network. Generate a full profile first.
-2. Open [Phone Subscription.app](./Phone%20Subscription.app) on the Mac to show the QR code in Ghostty. Alternatively, run `uv run subconverter share --reuse` from the project root. Leave the terminal open.
-3. In Android FlClash, choose Profiles > + > QR code, scan the code and select SubConverter. Use FlClash 0.9.6 or a compatible build for Smart groups.
-4. **For later updates**, rebuild the profile and reopen the launcher. Refresh the saved subscription on the phone if the Mac address and port have stayed the same.
+- Choose general traffic routes with Concord Smart or Mihomo latency tests.
+- Keep AI traffic on an ordered Singapore fallback group or select a specific proxy.
+- Preview rule changes offline and check critical domains before publishing.
+- Serve a private Mac subscription or share a temporary Android QR code.
 
-Sharing stops after ten minutes or when you press Ctrl+C. For a fresh key each time, run `uv run subconverter share`. Run `uv run subconverter share --qr` in another terminal to show the active code again. Neither command fetches subscriptions.
+## How it works
 
-Only the local subnet can connect. HTTP transfers the secret link and profile in cleartext. Avoid public Wi-Fi and screenshots. The downloaded profile remains usable after sharing ends. Start another session to refresh it. See [LAN sharing](docs/maintenance.md#lan-sharing).
+```mermaid
+flowchart LR
+    A[Private subscriptions] -->|Manual fetch| B[Local proxy cache]
+    B --> D[Profile builder]
+    C[Public rules and local overrides] --> D
+    D --> E{Validate}
+    E -->|Pass| F[output/Clash.yaml]
+    E -->|Fail| G[Keep the previous profile]
+    F --> H[Mac loopback service]
+    F --> I[Temporary LAN QR code]
+```
 
 ## Getting started
 
-Run commands from the project root on macOS or Linux with Python 3.9+, uv and `flock`. Install Mihomo on PATH or set `MIHOMO_BIN` for native validation.
+Use macOS or Linux with Python 3.9+, [uv](https://docs.astral.sh/uv/) and `flock`. Run project commands from the repository root. Install Mihomo on PATH or set `MIHOMO_BIN` for native validation.
 
 ```sh
+git clone https://github.com/yliu-cs/subconverter.git
+cd subconverter
 uv sync --locked
 git config --local core.hooksPath .githooks
 (umask 077 && cp -n config/local.example.yaml config/local.yaml)
 ```
 
-Add subscriptions and private overrides to `config/local.yaml`. Review [listener settings](config/clash.yaml) before starting. LAN access is enabled by default. The initial build fetches subscriptions and public rules.
+Edit the ignored `config/local.yaml` and replace the example URL with your own. Open the provider access window before the first build.
+
+```yaml
+subscriptions:
+  - url: https://source.invalid/example
+    label: Example
+    priority: 10
+direct_domains: []
+system_dns: []
+rules: []
+```
+
+**Check [listener settings](config/clash.yaml) before use.** The generated proxy allows LAN access by default. Set `allow-lan: false` if other devices should not use the proxy. QR sharing operates independently. Keep private URLs, generated profiles, logs and keys out of public issues and commits.
 
 ```sh
 uv run subconverter update
@@ -31,7 +55,7 @@ uv run subconverter validate
 uv run subconverter status
 ```
 
-When upgrading an older workspace, move `configs/local.yaml` to `config/local.yaml` and `config/Clash.yaml` to `output/`. Compare existing destinations first. Run `uv run subconverter rules update` to keep the current proxies.
+The validated result is `output/Clash.yaml`. Import it in rule mode or use [FlClash integration](#using-flclash). With an existing workspace, review the [upgrade steps](docs/maintenance.md#upgrading-to-080) before rebuilding.
 
 ## Time-limited subscriptions
 
@@ -78,11 +102,22 @@ uv run subconverter serve --refresh-hours 12
 
 The service listens on loopback. On macOS, copy the link from another terminal with `pbcopy < .cache/subscription.url`. Keep it private. The imported profile still works while the server is stopped. Restart the service for updates. See [maintenance](docs/maintenance.md).
 
+## Android QR subscription
+
+1. Connect your phone and Mac to the same trusted Wi-Fi network. Generate a full profile first.
+2. Open [Phone Subscription.app](./Phone%20Subscription.app) on the Mac to show the QR code in Ghostty. Alternatively, run `uv run subconverter share --reuse` from the project root. Leave the terminal open.
+3. In Android FlClash, choose Profiles > + > QR code, scan the code and select SubConverter. Use FlClash 0.9.6 or a compatible build for Smart groups.
+4. **For later updates**, rebuild the profile and reopen the launcher. Refresh the saved subscription on the phone if the Mac address and port have stayed the same.
+
+Sharing stops after ten minutes or when you press Ctrl+C. For a fresh key each time, run `uv run subconverter share`. Run `uv run subconverter share --qr` in another terminal to show the active code again. Neither command fetches subscriptions.
+
+Only the local subnet can connect. HTTP transfers the secret link and profile in cleartext. Avoid public Wi-Fi and screenshots. The downloaded profile remains usable after sharing ends. Start another session to refresh it. See [LAN sharing](docs/maintenance.md#lan-sharing).
+
 ## Periodic routing assessments
 
 Off by default. Try `uv run subconverter usage demo` with simulated data. Once enabled, the Mac aggregates daily statistics and assesses the last seven days by default. With `--codex`, Codex CLI receives temporary case IDs and anonymized statistics. Assessments never modify routing.
 
-Use `usage enable --record-mac --codex` after deploying the service, enabling the local controller and disabling cross-origin access. Check daily counts with `usage status`. Stop recording and assessment with `usage disable`. Phone setup is separate. See [usage analysis](docs/usage.md).
+Use `uv run subconverter usage enable --record-mac --codex` after deploying the service, enabling the local controller and disabling cross-origin access. Check daily counts with `usage status`. Stop recording and assessment with `usage disable`. Phone setup is separate. See [usage analysis](docs/usage.md).
 
 ## Commands
 
@@ -114,3 +149,11 @@ The legacy `uv run python main.py` entry point still builds full. An external `-
 Protect settings, output and caches locally. There are no persistent backups. Keep credentials out of Git, documentation and shell history.
 
 [Architecture](docs/architecture.md) | [Preferences](docs/preferences.md) | [Routing](docs/routing.md) | [Maintenance](docs/maintenance.md) | [Changelog](CHANGELOG.md)
+
+## Contributing
+
+Use synthetic data for tests. Review the [development checks](docs/maintenance.md#development-checks) before opening a pull request. The [security policy](SECURITY.md) explains how to report a problem privately.
+
+## License
+
+The project code is available under the [MIT License](LICENSE). External rules, geodata, proxy subscriptions, clients and engines remain subject to their respective providers' terms.

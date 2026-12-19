@@ -23,7 +23,9 @@ def setup(root, active):
     if not active and not path.exists():
         return
     if sys.platform != "darwin" or path.is_symlink():
-        raise ConfigError("The background recorder requires macOS and a valid LaunchAgents directory.")
+        raise ConfigError(
+            "The background recorder requires macOS and a valid LaunchAgents directory."
+        )
     base = runtime_root()
     if active:
         if not (base / "subconverter/usage/recorder.py").is_file():
@@ -31,7 +33,9 @@ def setup(root, active):
         try:
             controller_key()
         except (OSError, ValueError, KeyError, TypeError, plistlib.InvalidFileException):
-            raise ConfigError("Enable the local controller, set a strong key and disable cross-origin access.") from None
+            raise ConfigError(
+                "Enable the local controller, set a strong key and disable cross-origin access."
+            ) from None
     previous = path.read_bytes() if path.exists() else None
     loaded = launch("print", job())
     if previous is not None:
@@ -82,5 +86,5 @@ def report(root):
         status = "starting"
     hosts, events, failures = today_counts(root)
     print(
-        f"Mac recorder {status} | {hosts} addresses today | {int(events)} connections | {int(failures)} dial failures"
+        f"Mac recorder {status} | addresses today {hosts} | connections {int(events)} | dial failures {int(failures)}"
     )

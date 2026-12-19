@@ -75,7 +75,11 @@ def publish(outputs, cache=None, binary=None, *, save_cache=True, concord=None):
 
 def report(summary, engine):
     nodes, groups, rules = summary
-    method = f"Structure and {engine} validation passed" if engine else "Structure validated. Mihomo unavailable"
+    method = (
+        f"Structure and {engine} validation passed"
+        if engine
+        else "Structure validated. Mihomo unavailable"
+    )
     print(f"{nodes} proxies | {groups} groups | {rules} rules | {method}")
 
 

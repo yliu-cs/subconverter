@@ -77,7 +77,9 @@ def sync_mac(db, path=None):
     if path is None:
         path = MAC_DB
     if not path.is_file():
-        raise ConfigError("FlClash usage database missing. Check that traffic statistics are enabled.")
+        raise ConfigError(
+            "FlClash usage database missing. Check that traffic statistics are enabled."
+        )
     totals = {}
     with closing(
         sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True, timeout=5)
@@ -142,7 +144,9 @@ def import_log(db, text, device):
         insert(db, day, device, "log", host, {kind: 1, "fallback": int(fallback)})
         added += 1
     if not parsed:
-        raise ConfigError("No recognizable TCP or UDP routes in the log. Check the log level or import a snapshot.")
+        raise ConfigError(
+            "No recognizable TCP or UDP routes in the log. Check the log level or import a snapshot."
+        )
     return added
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- Standardized the project, CLI, routing groups, documentation and macOS launcher on English. The full profile now uses `output/Clash.yaml`.
+- Added English display aliases for non-ASCII provider names while retaining regional matching and ordered fallback.
+- Added installation and migration instructions, an architecture diagram, the MIT license and private reporting guidance.
+- Added GitHub Actions tests, full-index checks and a Gitleaks history scan. Extended local checks for usage exports and private settings.
+
 ## 0.7.1
 
 - Added a Mac login recorder with automatic controller reconnection. Enable it with `usage enable --record-mac`.

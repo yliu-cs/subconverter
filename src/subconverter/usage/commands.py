@@ -17,7 +17,9 @@ from .policy import analyze
 
 
 def register(sub):
-    usage = sub.add_parser("usage", help="Local routing statistics and assessment across devices (off by default)")
+    usage = sub.add_parser(
+        "usage", help="Local routing statistics and assessment across devices (off by default)"
+    )
     actions = usage.add_subparsers(dest="operation", required=True)
     for name, desc in (
         ("sync", "Read daily totals from the Mac FlClash traffic database"),
@@ -27,16 +29,29 @@ def register(sub):
         ("demo", "Use synthetic data without recording or calling a model"),
     ):
         actions.add_parser(name, help=desc)
-    collect = actions.add_parser("import", help="Merge an exported FlClash log or recorder JSON file")
+    collect = actions.add_parser(
+        "import", help="Merge an exported FlClash log or recorder JSON file"
+    )
     collect.add_argument("file", type=Path)
     collect.add_argument("--device", choices=["mac", "android"], default="android")
-    for name, desc in (("analyze", "Assess recent observations"), ("enable", "Enable daily statistics and periodic assessments")):
+    for name, desc in (
+        ("analyze", "Assess recent observations"),
+        ("enable", "Enable daily statistics and periodic assessments"),
+    ):
         cmd = actions.add_parser(name, help=desc)
-        cmd.add_argument("--days", type=int, default=7, help="Analysis window in days (default 7, maximum 30)")
-        cmd.add_argument("--codex", action="store_true", help="Ask the signed-in Codex CLI to assess anonymized statistics")
+        cmd.add_argument(
+            "--days", type=int, default=7, help="Analysis window in days (default 7, maximum 30)"
+        )
+        cmd.add_argument(
+            "--codex",
+            action="store_true",
+            help="Ask the signed-in Codex CLI to assess anonymized statistics",
+        )
         if name == "enable":
             cmd.add_argument(
-                "--record-mac", action="store_true", help="Record local FlClash connection events in the background at login"
+                "--record-mac",
+                action="store_true",
+                help="Record local FlClash connection events in the background at login",
             )
             cmd.add_argument(
                 "--inbox", type=Path, help="Private directory for android.json and mac.json only"
@@ -76,7 +91,7 @@ def print_result(result):
         failures = sum(counts.get(key, 0) for key in ("direct_error", "proxy_error"))
         size = sum(counts.get(key, 0) for key in ("direct_bytes", "proxy_bytes"))
         print(
-            f"{device} | {counts['addresses']} addresses | connections {events or 'n/a'} | failures {failures if events else 'n/a'} | bytes {size or 'n/a'}"
+            f"{device} | addresses {counts['addresses']} | connections {events or 'n/a'} | failures {failures if events else 'n/a'} | bytes {size or 'n/a'}"
         )
     actions = [r["action"] for r in result["decisions"]]
     direct, proxy = actions.count("try_direct"), actions.count("try_proxy")
@@ -142,7 +157,9 @@ def execute(args, root, output):
         print("Scheduled statistics, background recording and assessment disabled.")
         return
     if op == "status":
-        print("Scheduled statistics enabled" if enabled.is_file() else "Scheduled statistics disabled")
+        print(
+            "Scheduled statistics enabled" if enabled.is_file() else "Scheduled statistics disabled"
+        )
         if enabled.is_file():
             cfg = json.loads(enabled.read_bytes())
             print(f"Every {cfg['days']} days | Codex assessment {'on' if cfg['codex'] else 'off'}")
@@ -153,7 +170,9 @@ def execute(args, root, output):
             if (root / "last-sync").is_file():
                 print(f"Last Mac usage sync: {(root / 'last-sync').read_text()}")
             if (root / "last-error").is_file():
-                print("Last scheduled run failed. The next cycle will retry. Only completed results appear below.")
+                print(
+                    "Last scheduled run failed. The next cycle will retry. Only completed results appear below."
+                )
         if (root / "result.json").is_file():
             print_result(json.loads((root / "result.json").read_bytes()))
         return
@@ -198,7 +217,9 @@ def execute(args, root, output):
             raise
         if not old or old.get("days") != days:
             save(root, {"last-analysis": today})
-        print(f"Daily statistics enabled. Assessing every {days} days. Routing rules will stay unchanged.")
+        print(
+            f"Daily statistics enabled. Assessing every {days} days. Routing rules will stay unchanged."
+        )
         return
     scheduled = op == "tick"
     if scheduled:

@@ -54,8 +54,8 @@ def ordered_unique(rules):
             conflicts += 1
     if conflicts or len(result) < len(rules):
         print(
-            f"Removed {len(rules) - len(result)} duplicate rules."
-            f"Kept the original priority for {conflicts} policy conflicts."
+            f"Duplicate rules removed: {len(rules) - len(result)}. "
+            f"Policy conflicts: {conflicts}. Original priority retained."
         )
     return result
 

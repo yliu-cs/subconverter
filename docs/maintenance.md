@@ -1,5 +1,11 @@
 # Maintenance
 
+## Upgrading to 0.8.0
+
+The full profile now uses `output/Clash.yaml`. Update private rule targets and regional profile names to match [groups.yaml](../config/groups.yaml). Keep the conditions and rule order intact. If all source responses are cached, use `uv run subconverter generate full --offline` to rebuild without contacting providers. Otherwise start with a full update in an authorized window.
+
+Validate the new file before removing an older output. Run `uv run subconverter flclash connect` again on a Mac with an existing login service, preserving the refresh interval. The service key remains in its private runtime directory. Refresh the subscription on each client. Saved selections depend on names, so check AI Services and any manual proxy choices.
+
 ## Updating time-limited sources
 
 Check the rule cache with `uv run subconverter status`. Open the providers and run `uv run subconverter update --nodes-only` within five minutes. Use `uv run subconverter update` for the initial cache. The client fetches up to four unique sources in parallel, applies them in priority order and retries temporary errors once. It skips retries for HTTP 401, 403 and 404. Errors identify sources by number only.
@@ -92,3 +98,6 @@ git diff --cached --check
 ```
 
 Use synthetic subscriptions, temporary directories and loopback addresses in tests. Inspect staged changes and keep `config/local.yaml`, `output/`, `.cache/` and private documentation out of commits.
+
+
+The pre-commit hook checks staged content against local private values and common credential formats. Run `uv run python .githooks/check_staged.py --all` to inspect the entire index. Public files and filenames use English ASCII. Regional patterns use numeric Unicode escapes to recognize provider labels. CI runs the index check, scans reachable history with Gitleaks and tests isolated fixtures on Python 3.9 and 3.12. CI has no private subscription settings or client traffic data.

@@ -1,5 +1,8 @@
 """Build a common configuration, then derive independent policy profiles."""
 
+import re
+from collections import Counter
+
 from .groups import build_groups, group_policy, resolve_nodes
 from .models import Profile
 from .rules import build_rules, split_rule
@@ -38,7 +41,47 @@ def build_clash_config(
     result["rules"] = build_rules(settings, rulesets, groups, cache, use_public=use_public)
     if use_public:
         result["rule-providers"] = {s.id: s.definition() for s in rulesets if not s.inline}
+        english_aliases(result, groups)
     return result
+
+
+def english_aliases(config, groups):
+    """Match provider labels first, then rename nodes and every reference together."""
+    regions = [
+        (g.name, re.compile(g.filter_regex, re.I)) for g in groups if g.region and g.filter_regex
+    ]
+    taken = {p["name"] for p in config["proxies"]} | {g.name for g in groups}
+    aliases = {}
+    counters = Counter()
+    for node in config["proxies"]:
+        old = node["name"]
+        if old.isascii():
+            continue
+        matches = [region for region, pattern in regions if pattern.search(old)]
+        location = " + ".join(matches)
+        if not location:
+            flag = re.search(r"[\U0001f1e6-\U0001f1ff]{2}", old)
+            if flag:
+                location = "".join(chr(ord(c) - 0x1F1E6 + ord("A")) for c in flag[0])
+                # A flag alone must not create new region members on a rules-only rebuild.
+                if any(pattern.search(location) for _, pattern in regions):
+                    location = ""
+        prefix = f"{location or 'Global'} {node['type'].upper()}"
+        while True:
+            counters[prefix] += 1
+            name = f"{prefix} {counters[prefix]:03d}"
+            if name not in taken:
+                break
+        taken.add(name)
+        node["name"] = aliases[old] = name
+    if not aliases:
+        return
+    for group in config["proxy-groups"]:
+        group["proxies"] = [aliases.get(name, name) for name in group["proxies"]]
+    for i, rule in enumerate(config["rules"]):
+        expr, target, flags = split_rule(rule)
+        if target in aliases:
+            config["rules"][i] = f"{expr},{aliases[target]}{flags}"
 
 
 def is_display(proxy):

@@ -22,3 +22,7 @@ Concord converts seven url-test groups to Smart by default. Smart uses latency a
 Enter a URL or a mapping with `url`, `label` and `priority`. Higher priority comes first. Labels participate in matching. Duplicate connections keep their aliases by default and colliding names receive numeric suffixes. Enable deduplication in [nodes.yaml](../config/nodes.yaml).
 
 Only full ships by default. Copy its settings to `config/profiles/<name>.yaml` and set a distinct output, region and options. The region must name a group with `region: true`. Regional builds derive from the full profile.
+
+## Proxy names
+
+The built-in public policy matches incoming provider names before replacing non-ASCII labels with English aliases. Aliases use a matched region, a country code from a flag or Global, followed by protocol and sequence number. Existing ASCII names keep their spelling. A source reorder can change numbered aliases. Check manually pinned routes after a refresh. Connection parameters, credentials and DNS names are never translated.

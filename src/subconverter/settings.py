@@ -63,7 +63,9 @@ def sources(items) -> list[Source]:
             ):
                 raise ValueError()
         except (TypeError, ValueError, AttributeError):
-            raise ConfigError("Each subscription needs an HTTP or HTTPS URL. label and priority are optional.") from None
+            raise ConfigError(
+                "Each subscription needs an HTTP or HTTPS URL. label and priority are optional."
+            ) from None
         result.append(source)
     return sorted(result, key=lambda entry: entry.priority, reverse=True)
 
@@ -101,7 +103,9 @@ def load_profiles() -> dict:
             or type(profile.show_traffic) is not bool
             or (profile.region is not None and not isinstance(profile.region, str))
         ):
-            raise ConfigError("Duplicate output, invalid YAML filename or invalid profile field type.")
+            raise ConfigError(
+                "Duplicate output, invalid YAML filename or invalid profile field type."
+            )
         outputs.add(profile.output.casefold())
         if path.stem in profiles:
             raise ConfigError("Duplicate profile name.")

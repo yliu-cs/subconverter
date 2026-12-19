@@ -229,5 +229,8 @@ class ShareTests(Workspace):
                 with self.assertRaises(ConfigError):
                     share.share(self.path, port=port, ttl=ttl)
             snap.assert_not_called()
-        with redirect_stdout(io.StringIO()), self.assertRaisesRegex(ConfigError, "interactive terminal"):
+        with (
+            redirect_stdout(io.StringIO()),
+            self.assertRaisesRegex(ConfigError, "interactive terminal"),
+        ):
             share.share(self.path)

@@ -190,7 +190,9 @@ def check_mihomo(path: Path, *, binary=None, cache=None):
         except (OSError, subprocess.TimeoutExpired):
             raise ConfigError("Could not run Mihomo. Check MIHOMO_BIN and local geodata.") from None
         if run.returncode:
-            raise ConfigError("Mihomo validation failed. Check the configuration and local geodata.")
+            raise ConfigError(
+                "Mihomo validation failed. Check the configuration and local geodata."
+            )
         return True
 
 
@@ -230,7 +232,9 @@ def check_concord(path: Path, *, binary=None, android=False):
             print(f"Concord returned {len(warnings)} informational notices.")
         return True
     except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError, UnicodeError, AttributeError):
-        raise ConfigError("Cannot run Concord or parse its report. Check the version and executable path.") from None
+        raise ConfigError(
+            "Cannot run Concord or parse its report. Check the version and executable path."
+        ) from None
 
 
 def check_engine(path, config, *, engine="auto", mihomo=None, concord=None, cache=None):
@@ -239,7 +243,9 @@ def check_engine(path, config, *, engine="auto", mihomo=None, concord=None, cach
         check_concord(path, binary=concord)
         return "Concord"
     if any(group["type"] == "smart" for group in config["proxy-groups"]):
-        raise ConfigError("Generate a Mihomo profile before using Mihomo with a Smart configuration.")
+        raise ConfigError(
+            "Generate a Mihomo profile before using Mihomo with a Smart configuration."
+        )
     if check_mihomo(path, binary=mihomo, cache=cache):
         return "Mihomo"
     return None

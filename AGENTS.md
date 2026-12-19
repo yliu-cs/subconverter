@@ -10,3 +10,4 @@ Work from the repository root. Start in `src/subconverter/cli.py`. Keep `main.py
 - Check proxy counts, references, order and DNS before publishing. Preserve valid profiles and caches on failure. Avoid persistent backups. Start background services and refresh jobs only on request.
 - Run `uv run python -m unittest discover -s tests -v`. If a full profile exists, run `uv run subconverter validate`.
 - Inspect the staged file list, run `git diff --cached --check` and run `.githooks/pre-commit` before committing. Update the documentation and changelog for public changes.
+- Use English ASCII for tracked text, paths and commit messages. Keep provider matching compatible with localized input. Run `uv run python .githooks/check_staged.py --all` before publishing.

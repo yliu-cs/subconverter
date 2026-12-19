@@ -63,7 +63,9 @@ def select_interface(host):
                 return addr
     except OSError:
         pass
-    raise ConfigError("Multiple network interfaces found. Use --host to select the interface on the phone's subnet.")
+    raise ConfigError(
+        "Multiple network interfaces found. Use --host to select the interface on the phone's subnet."
+    )
 
 
 def private_read(path):
@@ -176,7 +178,9 @@ def share(output, host=None, port=17891, ttl=600, *, qr_only=False, reuse=False)
     if not sys.stdout.isatty():
         raise ConfigError("Use an interactive terminal to keep the QR code out of logs.")
     if not 1 <= ttl <= 3600 or not 1024 <= port <= 65535 or port == 17890:
-        raise ConfigError("Use 1-3600 seconds and a port from 1024 to 65535. Port 17890 is reserved for the local service.")
+        raise ConfigError(
+            "Use 1-3600 seconds and a port from 1024 to 65535. Port 17890 is reserved for the local service."
+        )
     LOCK.parent.mkdir(mode=0o700, exist_ok=True)
     with LOCK.open("a") as lock:
         try:
@@ -184,7 +188,9 @@ def share(output, host=None, port=17891, ttl=600, *, qr_only=False, reuse=False)
         except BlockingIOError:
             if qr_only:
                 return redisplay()
-            raise ConfigError("Already sharing. Run share --qr to display the code again.") from None
+            raise ConfigError(
+                "Already sharing. Run share --qr to display the code again."
+            ) from None
         SESSION.unlink(missing_ok=True)
         if qr_only:
             raise ConfigError("No active session. Run uv run subconverter share first.")
@@ -195,14 +201,18 @@ def share(output, host=None, port=17891, ttl=600, *, qr_only=False, reuse=False)
             try:
                 server = LanServer(interface, port, token, content, ttl)
             except OSError:
-                raise ConfigError("Cannot listen on this address. Check the interface or choose another --port.") from None
+                raise ConfigError(
+                    "Cannot listen on this address. Check the interface or choose another --port."
+                ) from None
             with server:
                 with transaction() as add:
                     add(
                         SESSION, json.dumps({"url": server.url, "expires": server.expires}).encode()
                     )
                 if reuse:
-                    print("Run share --reuse at the same address next time to refresh the saved phone profile.")
+                    print(
+                        "Run share --reuse at the same address next time to refresh the saved phone profile."
+                    )
                 display(server.url, server.expires)
                 server.run()
         except KeyboardInterrupt:

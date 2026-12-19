@@ -32,7 +32,7 @@ def agent_config(hours):
     env = {
         "PATH": f"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
         "SUBCONVERTER_AGENT": "1",
-        "SUBCONVERTER_RUNTIME_VERSION": "0.7.1",
+        "SUBCONVERTER_RUNTIME_VERSION": "0.8.0",
         "PYTHONNOUSERSITE": "1",
         "PYTHONDONTWRITEBYTECODE": "1",
     }
@@ -132,7 +132,9 @@ if (!app || ObjC.unwrap($.NSBundle.bundleWithURL(app).bundleIdentifier) !== "{AP
     except subprocess.TimeoutExpired:
         raise ConfigError("The FlClash URL handler timed out.") from None
     if result.returncode:
-        raise ConfigError("FlClash is unavailable as a URL handler or could not open the import dialog.")
+        raise ConfigError(
+            "FlClash is unavailable as a URL handler or could not open the import dialog."
+        )
 
 
 def manage(action, output, hours=12, reimport=False):
@@ -158,9 +160,17 @@ def manage(action, output, hours=12, reimport=False):
 
     if action == "status":
         healthy = loaded and ready(root / output, root)
-        print("Local service matches the published profile" if healthy else "Local service is not ready")
+        print(
+            "Local service matches the published profile"
+            if healthy
+            else "Local service is not ready"
+        )
         if healthy:
-            print("Subscription download recorded" if pulled(endpoint(root), root) else "No client download recorded")
+            print(
+                "Subscription download recorded"
+                if pulled(endpoint(root), root)
+                else "No client download recorded"
+            )
         return
     if action == "disconnect":
         from .usage.data import directory
@@ -213,7 +223,9 @@ def manage(action, output, hours=12, reimport=False):
                 break
             time.sleep(0.25)
         else:
-            raise ConfigError("Subscription service not ready. Check directory access for the login item.")
+            raise ConfigError(
+                "Subscription service not ready. Check directory access for the login item."
+            )
     except (ConfigError, OSError, subprocess.TimeoutExpired):
         if restart:
             if launch("print", job):

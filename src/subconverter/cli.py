@@ -31,7 +31,9 @@ from .validator import check_engine, validate
 
 
 def engine_options(parser):
-    parser.add_argument("--engine", choices=ENGINES, help="Choose the engine (defaults to the profile setting)")
+    parser.add_argument(
+        "--engine", choices=ENGINES, help="Choose the engine (defaults to the profile setting)"
+    )
     parser.add_argument("--concord", help="Path to Concord or a compatible FlClashCore")
     parser.add_argument("--mihomo", help="Path to Mihomo for validation and MRS conversion")
 
@@ -39,16 +41,28 @@ def engine_options(parser):
 def options(parser):
     parser.add_argument("--offline", action="store_true", help="Use only cached responses")
     parser.add_argument("--local-config", help="Path to private settings")
-    parser.add_argument("-u", "--url", action="append", help="Override subscriptions (repeat for multiple sources)")
-    parser.add_argument("-i", "--include", action="append", help="Include proxies matching a regular expression")
-    parser.add_argument("-e", "--exclude", action="append", help="Exclude proxies matching a regular expression")
+    parser.add_argument(
+        "-u", "--url", action="append", help="Override subscriptions (repeat for multiple sources)"
+    )
+    parser.add_argument(
+        "-i", "--include", action="append", help="Include proxies matching a regular expression"
+    )
+    parser.add_argument(
+        "-e", "--exclude", action="append", help="Exclude proxies matching a regular expression"
+    )
     parser.add_argument("-r", "--rules", help="Use an external ACL4SSR INI file")
-    parser.add_argument("--no-rules", action="store_true", help="Generate only a basic group and exact direct routes")
+    parser.add_argument(
+        "--no-rules",
+        action="store_true",
+        help="Generate only a basic group and exact direct routes",
+    )
     engine_options(parser)
 
 
 def parser_for(legacy):
-    parser = argparse.ArgumentParser(description="Merge subscriptions and manage Mihomo and Concord profiles")
+    parser = argparse.ArgumentParser(
+        description="Merge subscriptions and manage Mihomo and Concord profiles"
+    )
     if legacy:
         options(parser)
         parser.add_argument("-o", "--output")
@@ -56,29 +70,39 @@ def parser_for(legacy):
         return parser
     sub = parser.add_subparsers(dest="command", required=True)
     register(sub)
-    update = sub.add_parser("update", help="Fetch subscriptions, refresh caches and rebuild all profiles")
+    update = sub.add_parser(
+        "update", help="Fetch subscriptions, refresh caches and rebuild all profiles"
+    )
     options(update)
     update.add_argument(
         "--nodes-only",
         action="store_true",
         help="Fetch proxies in parallel during the access window using cached public rules",
     )
-    generate = sub.add_parser("generate", help="Build one profile or all profiles if no name is given")
+    generate = sub.add_parser(
+        "generate", help="Build one profile or all profiles if no name is given"
+    )
     generate.add_argument("profile", nargs="?")
     generate.add_argument("-o", "--output", help="Output path for a single profile")
-    generate.add_argument("--source-config", help="Build a regional profile from a full configuration")
+    generate.add_argument(
+        "--source-config", help="Build a regional profile from a full configuration"
+    )
     options(generate)
     check = sub.add_parser("validate", help="Validate all profiles, a named profile or a file")
     check.add_argument("profile", nargs="?")
     engine_options(check)
     status = sub.add_parser("status", help="Check profiles, subscriptions and caches offline")
     status.add_argument("--local-config")
-    rule_parser = sub.add_parser("rules", help="Inspect, compare or update rules without fetching private subscriptions")
+    rule_parser = sub.add_parser(
+        "rules", help="Inspect, compare or update rules without fetching private subscriptions"
+    )
     rule_parser.add_argument("action", choices=["check", "diff", "update"])
     rule_parser.add_argument("--offline", action="store_true")
     engine_options(rule_parser)
     rule_parser.add_argument(
-        "--history", action="store_true", help="Look up the latest upstream commit date for each public GitHub file"
+        "--history",
+        action="store_true",
+        help="Look up the latest upstream commit date for each public GitHub file",
     )
     rule_parser.add_argument("-o", "--output", help="Preview path for rules update only")
     route = sub.add_parser("route", help="Check a domain or IP against the local rule snapshot")
@@ -87,22 +111,38 @@ def parser_for(legacy):
     flclash = sub.add_parser("flclash", help="Manage the local FlClash subscription on macOS")
     flclash.add_argument("action", choices=["connect", "status", "disconnect"])
     flclash.add_argument(
-        "--refresh-hours", type=int, default=12, help="Hours between public rule refreshes (0 serves the existing file only)"
+        "--refresh-hours",
+        type=int,
+        default=12,
+        help="Hours between public rule refreshes (0 serves the existing file only)",
     )
     flclash.add_argument("--reimport", action="store_true", help="Reopen the FlClash import prompt")
-    share = sub.add_parser("share", help="Share a temporary LAN subscription using a terminal QR code")
-    share.add_argument("--host", help="Private IPv4 address of the local Wi-Fi or Ethernet interface")
+    share = sub.add_parser(
+        "share", help="Share a temporary LAN subscription using a terminal QR code"
+    )
+    share.add_argument(
+        "--host", help="Private IPv4 address of the local Wi-Fi or Ethernet interface"
+    )
     share.add_argument("--port", type=int, default=17891, help="Sharing port (default 17891)")
-    share.add_argument("--ttl", type=int, default=600, help="Lifetime in seconds (default 600, maximum 3600)")
+    share.add_argument(
+        "--ttl", type=int, default=600, help="Lifetime in seconds (default 600, maximum 3600)"
+    )
     mode = share.add_mutually_exclusive_group()
-    mode.add_argument("--qr", action="store_true", help="Display the current QR code without extending its lifetime")
+    mode.add_argument(
+        "--qr",
+        action="store_true",
+        help="Display the current QR code without extending its lifetime",
+    )
     mode.add_argument(
         "--reuse", action="store_true", help="Reuse a phone key across active sharing sessions"
     )
     serve = sub.add_parser("serve", help="Serve a private subscription on the loopback interface")
     serve.add_argument("--port", type=int, default=17890)
     serve.add_argument(
-        "--refresh-hours", type=int, default=0, help="Refresh public rules periodically (off by default)"
+        "--refresh-hours",
+        type=int,
+        default=0,
+        help="Refresh public rules periodically (off by default)",
     )
     return parser
 
@@ -171,7 +211,9 @@ def build(args, fetch):
     filters = public("nodes")
     cache = ResponseCache(fetch, offline=args.offline, binary=args.mihomo, offline_rules=nodes_only)
     if nodes_only and any(not cache.path(rule.url, "rules").is_file() for rule in rules):
-        raise ConfigError("Incomplete public rule cache. Run rules update or a full update during the access window.")
+        raise ConfigError(
+            "Incomplete public rule cache. Run rules update or a full update during the access window."
+        )
     if args.command == "rules":
         path = destination(load_profiles()["full"].output)
         if not path.is_file():
@@ -222,7 +264,9 @@ def generate(args, profiles, selected, fetch):
         if any(
             (args.url, args.rules, args.no_rules, args.include, args.exclude, args.local_config)
         ):
-            raise ConfigError("Regional profiles use the full configuration. Rebuild full to change subscriptions or rules.")
+            raise ConfigError(
+                "Regional profiles use the full configuration. Rebuild full to change subscriptions or rules."
+            )
         source = Path(source) if source else destination(profiles["full"].output)
         if not source.is_file():
             raise ConfigError("No full configuration found. Run update first.")
@@ -321,7 +365,9 @@ def run(args, fetch):
         allowed = {g.name for g in group_policy()[0]} | {"DIRECT", "REJECT"}
         public_target = target if target in allowed else "Private policy"
         print(f"Static match: {public_target} | rule {i} | {source} | {kind}")
-        print("This checks explicit domains, IPs and cached rules. The client resolves GeoSite, GeoIP, processes and dynamic DNS.")
+        print(
+            "This checks explicit domains, IPs and cached rules. The client resolves GeoSite, GeoIP, processes and dynamic DNS."
+        )
         return
     if args.command == "rules":
         if args.history and (args.offline or args.action == "update"):
@@ -376,4 +422,6 @@ def main(argv=None, *, legacy=False, fetch=None):
         yaml.YAMLError,
         re.error,
     ) as exc:
-        parser.error(f"Operation stopped ({type(exc).__name__}). Check settings, caches and file permissions.")
+        parser.error(
+            f"Operation stopped ({type(exc).__name__}). Check settings, caches and file permissions."
+        )

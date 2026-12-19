@@ -1,4 +1,4 @@
-"""Check Git's staged blobs. Never print matching lines or private values."""
+"""Inspect the index, using --all for CI. Never print matching lines or private values."""
 
 import re
 import subprocess
@@ -48,6 +48,8 @@ CREDENTIAL = re.compile(
 
 
 def main():
+    if sys.argv[1:] not in ([], ["--all"]):
+        sys.exit("Usage: check_staged.py [--all]")
     try:
         terms = private_terms()
     except Exception:
@@ -55,11 +57,17 @@ def main():
     ignored = git("ls-files", "-ci", "--exclude-from=.gitignore", "-z").split(b"\0")
     if any(ignored):
         sys.exit("Refusing to commit an ignored file. Review git ls-files -ci --exclude-standard.")
-    paths = git("diff", "--cached", "--no-renames", "--name-only", "--diff-filter=ACMT", "-z")
+    if "--all" in sys.argv:
+        paths = git("ls-files", "-z")
+    else:
+        paths = git("diff", "--cached", "--no-renames", "--name-only", "--diff-filter=ACMT", "-z")
     for path in paths.split(b"\0"):
         if not path:
             continue
-        text = git("show", b":" + path).decode("utf-8", errors="ignore")
+        blob = git("show", b":" + path)
+        if not path.isascii() or not blob.isascii() or b"\x00" in blob:
+            sys.exit("Use English ASCII text and filenames. Do not commit binary data.")
+        text = blob.decode("ascii")
         if path.startswith(b"config/") and path.endswith(b".yaml"):
             import yaml
 
@@ -69,6 +77,8 @@ def main():
                     not isinstance(values, dict)
                     or values.get("subscriptions")
                     or "proxies" in values
+                    or path == b"config/local.example.yaml"
+                    and any(values.values())
                 ):
                     sys.exit("Refusing to commit private subscriptions or a generated config.")
             except yaml.YAMLError:
@@ -82,10 +92,10 @@ def main():
             )
         ):
             sys.exit("Refusing to commit a device usage export.")
-        decoded = unquote(text)
+        decoded = unquote(unquote(text))
         lower = decoded.lower()
         if CREDENTIAL.search(decoded) or any(term in lower for term in terms):
-            sys.exit(f"Possible private data in {path.decode(errors='replace')}. Commit stopped.")
+            sys.exit("Possible private data in the index. Commit stopped.")
 
 
 if __name__ == "__main__":

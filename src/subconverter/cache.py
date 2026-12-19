@@ -70,7 +70,9 @@ class ResponseCache:
             return body, safe
         except Exception as exc:
             if offline:
-                raise ConfigError(f"Missing or invalid cache for {what} {index}. Run update first.") from None
+                raise ConfigError(
+                    f"Missing or invalid cache for {what} {index}. Run update first."
+                ) from None
             status = f"HTTP {exc.code}" if isinstance(exc, HTTPError) else type(exc).__name__
             hint = ""
             if (

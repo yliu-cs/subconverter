@@ -171,7 +171,9 @@ def record(db, port, export=None, interval=900):
     if not key or not key.isascii() or not key.isprintable() or not 1 <= port <= 65535:
         raise ValueError("invalid key or port")
     pending = collections.defaultdict(collections.Counter)
-    print("Recording daily totals locally. Press Ctrl+C to stop. The key stays in memory.", flush=True)
+    print(
+        "Recording daily totals locally. Press Ctrl+C to stop. The key stays in memory.", flush=True
+    )
     stamp = time.monotonic()
     next_export = stamp
     dirty = False
@@ -230,7 +232,9 @@ def export_summary(db, path):
     finally:
         if temp:
             temp.unlink(missing_ok=True)
-    print(f"Exported {len(rows)} daily totals. Share this private file only with your own computer.")
+    print(
+        f"Exported {len(rows)} daily totals. Share this private file only with your own computer."
+    )
 
 
 def open_db(path):
@@ -253,7 +257,9 @@ def main():
     actions = parser.add_subparsers(dest="action", required=True)
     capture = actions.add_parser("record")
     capture.add_argument("--port", type=int, default=9090)
-    capture.add_argument("--export", type=Path, help="Write periodic atomic snapshots to this JSON file")
+    capture.add_argument(
+        "--export", type=Path, help="Write periodic atomic snapshots to this JSON file"
+    )
     capture.add_argument(
         "--interval", type=int, default=900, help="Snapshot interval in seconds (60 to 86400)"
     )

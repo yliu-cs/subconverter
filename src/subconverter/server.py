@@ -113,7 +113,9 @@ def scheduled_usage():
             return
     except (OSError, subprocess.TimeoutExpired):
         pass
-    print("Scheduled analysis failed. The service will retry next cycle.", file=sys.stderr, flush=True)
+    print(
+        "Scheduled analysis failed. The service will retry next cycle.", file=sys.stderr, flush=True
+    )
 
 
 def periodic_refresh(stop, hours):
@@ -128,7 +130,11 @@ def periodic_refresh(stop, hours):
             pass
         finally:
             scheduled_usage()
-        print("Public rule update failed. Serving the last valid profile.", file=sys.stderr, flush=True)
+        print(
+            "Public rule update failed. Serving the last valid profile.",
+            file=sys.stderr,
+            flush=True,
+        )
 
 
 def serve(output, port, hours):
@@ -136,7 +142,10 @@ def serve(output, port, hours):
         raise ConfigError("Invalid port or refresh interval.")
     stop = threading.Event()
     with make_server(output, port) as server:
-        print(f"Listening on 127.0.0.1:{port} only. Copy the private link from {URL_FILE}.", flush=True)
+        print(
+            f"Listening on 127.0.0.1:{port} only. Copy the private link from {URL_FILE}.",
+            flush=True,
+        )
         if hours:
             threading.Thread(target=periodic_refresh, args=(stop, hours), daemon=True).start()
         try:
