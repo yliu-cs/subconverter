@@ -32,7 +32,7 @@ def agent_config(hours):
     env = {
         "PATH": f"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
         "SUBCONVERTER_AGENT": "1",
-        "SUBCONVERTER_RUNTIME_VERSION": "0.7",
+        "SUBCONVERTER_RUNTIME_VERSION": "0.7.1",
         "PYTHONNOUSERSITE": "1",
         "PYTHONDONTWRITEBYTECODE": "1",
     }
@@ -163,6 +163,15 @@ def manage(action, output, hours=12, reimport=False):
             print("Subscription download recorded" if pulled(endpoint(root), root) else "No client download recorded")
         return
     if action == "disconnect":
+        from .usage.data import directory
+        from .usage.recorder import enabled
+
+        stats = directory()
+        if enabled(stats):
+            from .usage.agent import setup
+
+            setup(stats, False)
+            (stats / "enabled.json").unlink(missing_ok=True)
         if loaded and not launch("bootout", job):
             raise ConfigError("Could not stop the local service. Login item retained.")
         path.unlink(missing_ok=True)

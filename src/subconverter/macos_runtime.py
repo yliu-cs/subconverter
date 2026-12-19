@@ -8,6 +8,7 @@ from pathlib import Path
 
 import yaml
 
+from .cache import ResponseCache
 from .settings import ConfigError, read_mapping
 from .storage import transaction
 
@@ -44,6 +45,13 @@ def deploy(output, hours):
             for src in package.rglob("*.py"):
                 add(root / package.name / src.relative_to(package), src.read_bytes())
         if hours:
+            # A newly installed agent needs the current public snapshots for offline assessment.
+            cache = ResponseCache(None, offline=True)
+            sources = read_mapping(output).get("rule-providers", {}).values()
+            for url in {s["url"] for s in sources if s.get("type") == "http" and s.get("url")}:
+                path = cache.path(url, "rules")
+                if path.is_file() and not path.is_symlink():
+                    add(root / path, path.read_bytes())
             for program in ("mihomo", "concord"):
                 core = shutil.which(os.getenv(program.upper() + "_BIN") or program)
                 if core:

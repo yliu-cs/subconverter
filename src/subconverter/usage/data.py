@@ -61,7 +61,7 @@ def insert(db, day, device, feed, host, counts):
     values = [counts.get(k, 0) for k in COLUMNS]
     if not all(type(n) is int and 0 <= n < 2**50 for n in values):
         raise ConfigError("Invalid counter value.")
-    mode = "+" if feed == "log" else "max"
+    mode = "+" if feed in ("log", "live") else "max"
     update = ",".join(
         f"{k}={k}+excluded.{k}" if mode == "+" else f"{k}=max({k},excluded.{k})" for k in COLUMNS
     )
@@ -164,8 +164,12 @@ def aggregate(db, days):
         """SELECT day, device, host, feed, """
         + ",".join(COLUMNS)
         + """ FROM daily d
-      WHERE day>=? AND (feed!='log' OR NOT EXISTS (
-        SELECT 1 FROM daily c WHERE c.device=d.device AND c.day=d.day AND c.host=d.host AND c.feed='stream'
+      WHERE day>=? AND (d.feed NOT IN ('log','stream') OR NOT EXISTS (
+        SELECT 1 FROM daily c
+        WHERE c.day=d.day AND c.device=d.device AND c.feed='live' AND c.host=d.host
+      )) AND (d.feed!='log' OR NOT EXISTS (
+        SELECT 1 FROM daily c
+        WHERE c.day=d.day AND c.device=d.device AND c.feed='stream' AND c.host=d.host
       )) ORDER BY day,host"""
     )
     for day, device, host, _, *values in db.execute(query, (first_day(days),)):

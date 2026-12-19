@@ -36,6 +36,9 @@ def register(sub):
         cmd.add_argument("--codex", action="store_true", help="Ask the signed-in Codex CLI to assess anonymized statistics")
         if name == "enable":
             cmd.add_argument(
+                "--record-mac", action="store_true", help="Record local FlClash connection events in the background at login"
+            )
+            cmd.add_argument(
                 "--inbox", type=Path, help="Private directory for android.json and mac.json only"
             )
 
@@ -131,14 +134,22 @@ def execute(args, root, output):
     enabled = root / "enabled.json"
     today = dt.date.today().isoformat()
     if op == "disable":
+        if enabled.is_file() and json.loads(enabled.read_bytes()).get("record_mac"):
+            from .agent import setup
+
+            setup(root, False)
         enabled.unlink(missing_ok=True)
-        print("Scheduled statistics and assessment disabled.")
+        print("Scheduled statistics, background recording and assessment disabled.")
         return
     if op == "status":
         print("Scheduled statistics enabled" if enabled.is_file() else "Scheduled statistics disabled")
         if enabled.is_file():
             cfg = json.loads(enabled.read_bytes())
             print(f"Every {cfg['days']} days | Codex assessment {'on' if cfg['codex'] else 'off'}")
+            if cfg.get("record_mac"):
+                from .agent import report
+
+                report(root)
             if (root / "last-sync").is_file():
                 print(f"Last Mac usage sync: {(root / 'last-sync').read_text()}")
             if (root / "last-error").is_file():
@@ -165,13 +176,28 @@ def execute(args, root, output):
         if inbox.is_symlink() or (args.inbox and not inbox.is_dir()):
             raise ConfigError("Select the local directory containing the phone snapshot.")
         inbox.mkdir(mode=0o700, exist_ok=True)
-        save(
-            root,
-            {
-                "enabled.json": {"days": days, "codex": args.codex, "inbox": str(inbox)},
-                "last-analysis": today,
-            },
-        )
+        previous = enabled.read_text() if enabled.exists() else None
+        old = json.loads(previous) if previous else {}
+        options = {
+            "days": days,
+            "codex": args.codex,
+            "inbox": str(inbox),
+            "record_mac": args.record_mac,
+        }
+        save(root, {"enabled.json": options})
+        try:
+            if args.record_mac or old.get("record_mac"):
+                from .agent import setup
+
+                setup(root, args.record_mac)
+        except (ConfigError, OSError):
+            if previous is None:
+                enabled.unlink(missing_ok=True)
+            else:
+                save(root, {"enabled.json": previous})
+            raise
+        if not old or old.get("days") != days:
+            save(root, {"last-analysis": today})
         print(f"Daily statistics enabled. Assessing every {days} days. Routing rules will stay unchanged.")
         return
     scheduled = op == "tick"
@@ -199,6 +225,8 @@ def execute(args, root, output):
                 print("Local traffic database unavailable. Continuing with recorded connections.")
         if scheduled:
             for device in ("mac", "android"):
+                if device == "mac" and cfg.get("record_mac"):
+                    continue
                 snapshot = Path(cfg["inbox"]) / f"{device}.json"
                 if not snapshot.is_symlink() and snapshot.is_file():
                     import_file(db, snapshot, device)

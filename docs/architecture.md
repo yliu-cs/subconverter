@@ -17,6 +17,7 @@ Run from the project root. Python code lives in `src/subconverter/` and editable
 | `share.py` | Share a short-lived phone subscription with its own key, subnet checks and QR code |
 | `collector.py` | Aggregate local controller events by day on each device |
 | `usage/` | Merge device statistics, check existing rules and optionally request a Codex assessment |
+| `usage/agent.py`, `usage/recorder.py` | Manage the Mac login recorder, check the controller process and aggregate events into a private database |
 | `flclash.py`, `macos_runtime.py` | Install the login service, deploy the runtime, verify the endpoint and request import |
 
 ## An update from start to finish

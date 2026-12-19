@@ -82,7 +82,7 @@ The service listens on loopback. On macOS, copy the link from another terminal w
 
 Off by default. Try `uv run subconverter usage demo` with simulated data. Once enabled, the Mac aggregates daily statistics and assesses the last seven days by default. With `--codex`, Codex CLI receives temporary case IDs and anonymized statistics. Assessments never modify routing.
 
-Run a recorder on each device for connection counts. FlClash's traffic totals report bytes only. See [device statistics](docs/usage.md).
+Use `usage enable --record-mac --codex` after deploying the service, enabling the local controller and disabling cross-origin access. Check daily counts with `usage status`. Stop recording and assessment with `usage disable`. Phone setup is separate. See [usage analysis](docs/usage.md).
 
 ## Commands
 

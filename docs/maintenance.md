@@ -34,7 +34,7 @@ Run `uv run subconverter flclash status` to check the login item and served dige
 
 ## Optional usage analysis
 
-[Scheduled statistics and Codex analysis](usage.md) are off by default. Once enabled, the service checks for due work after every public rule refresh attempt. Use `uv run subconverter usage disable` before moving or removing the service. Stop device recorders separately.
+[Scheduled statistics and assessment](usage.md) are off by default. When enabled, the service checks for due work after each public refresh attempt. A separate login job handles `--record-mac`. Repeat the full enable command to reload the recorder after deployment. Run `uv run subconverter usage disable` before moving the project. Stop foreground recorders separately.
 
 ## LAN sharing
 

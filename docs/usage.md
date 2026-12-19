@@ -20,26 +20,31 @@ The demo creates synthetic direct failures, proxy successes and frequent fallbac
 
 **One connection can carry many requests.** Traffic outside FlClash, individual HTTP requests, 403 responses and events during downtime may be invisible. The recorder does not decrypt HTTPS or retain URL paths, parameters, bodies, source addresses, app names, proxy names or raw logs. It filters common internal suffixes, nonpublic IPs and long identifiers. Remaining domains and IP addresses are sensitive.
 
-## Enabling assessments
+## Login recording and assessment on macOS
 
 The following steps use real data. Stop at the demo for a simulation.
 
-1. Prepare a private inbox on the Mac outside the repository, Documents and Desktop. Ensure the login service can access it and find the signed-in Codex CLI if needed.
-2. Deploy the login service from the project root, then enable statistics. Connecting updates the runtime, verifies the profile and can open the client for import.
+1. Enable login startup, automatic connection and traffic statistics in FlClash. Bind the controller to `127.0.0.1:9090` with a random key of at least 16 printable ASCII characters and disable cross-origin access. The recorder supports FlClash 0.9.6 at `/Applications/FlClash.app`.
+2. Deploy the service from the project root before enabling recording. For model assessment the login service must find a signed-in Codex CLI on PATH.
 
 ```sh
-mkdir -p -m 700 "$HOME/.subconverter-inbox"
 uv run subconverter flclash connect --refresh-hours 12
-uv run subconverter usage enable --days 7 --codex --inbox "$HOME/.subconverter-inbox"
+uv run subconverter usage enable --record-mac --days 7 --codex
+uv run subconverter usage tick
+uv run subconverter usage status
 ```
 
-`enable` stores the options and start date. The login service checks after public refresh attempts every 1 to 24 hours. It reads up to 30 days of local traffic totals once a day and checks snapshots each cycle. The first assessment runs after the chosen window of 1 to 30 days. Sleep can delay it. Without `--codex` or without candidates, no model request is made.
+`--record-mac` installs and starts the user job `local.subconverter.usage`. It reads the controller key from local FlClash preferences and checks the connected process before authentication. It never copies the key into the project, job or statistics. It reconnects after disconnection and waits for a key change after rejected authentication. It saves daily totals about every five seconds and skips `mac.json` imports from the inbox.
 
-## Recording connection counts
+The service checks for due work after each public rule refresh attempt, every 1 to 24 hours. The first daily run reads Mac traffic totals for up to 30 days. Each cycle checks snapshots. Assessment starts on the next cycle after the chosen number of days and repeats over the last 1 to 30 days. Sleep and shutdown can delay it. Without `--codex` the assessment stays local. No candidates means no model request.
+
+Running `enable` replaces the previous options. Omitting `--record-mac` removes an existing background recorder. For snapshot imports, create a private directory with `mkdir -p -m 700 "$HOME/.subconverter-inbox"` and add `--inbox "$HOME/.subconverter-inbox"`. Avoid the repository, Documents and Desktop.
+
+## Optional foreground and Android recording
 
 Enable the local FlClash controller only on `127.0.0.1`, with a separate strong key and cross-origin access disabled. The recorder prompts for the key and keeps it in memory. The default port is 9090. Leave the recorder running. Ctrl+C saves pending data and stops the process.
 
-**Mac** Run in a second terminal at the project root.
+**Mac** Run in a separate terminal at the project root only if the background recorder is disabled.
 
 ```sh
 uv run python -m subconverter.collector record --export "$HOME/.subconverter-inbox/mac.json"
@@ -63,7 +68,7 @@ Repeated snapshots use the highest count per device, day, host and counter. Run 
 - Consider changing a route only after at least three dial failures across two days on one device, at least as many failures as successes on that path and at least five successes on the alternative with failures at most one quarter of its successes. Investigate conflicting devices first. Traffic volume or frequent fallback alone cannot justify a change.
 - `--codex` runs the signed-in Codex CLI read-only in a temporary directory and may consume account quota. Only temporary IDs, device categories, numeric statistics and fixed labels are submitted. At most two batches of 40 prioritized cases are submitted per run. Other cases stay local for investigation. Unknown, missing or duplicate IDs and contradictory changes are rejected. A failed assessment preserves the previous result for retry.
 - Mac data lives under `~/Library/Application Support/SubConverter/Usage/<project-id>/`. The files `usage.sqlite`, `result.json` and `private-index.json` hold daily totals, anonymized decisions and the private ID mapping respectively. The CLI shows aggregate results. Nothing is posted to Git or chat or applied to the subscription.
-- Recorder databases live at `~/.subconverter-events/daily.sqlite` on each device. Processing removes daily records older than 30 days. Disabling retains the latest results, private mappings and exports. Keep all files private.
+- Foreground databases live at `~/.subconverter-events/daily.sqlite` on each device. Processing removes daily records older than 30 days. The latest assessment, ID mapping and manual exports are separate and survive disabling. Keep these files and logs private.
 
 ## Status, shutdown and manual operations
 
@@ -72,7 +77,7 @@ uv run subconverter usage status
 uv run subconverter usage disable
 ```
 
-`disable` stops scheduled statistics and analysis. Stop each independent recorder with Ctrl+C and disable the controller and sync if desired.
+`disable` removes the background Mac recorder and stops scheduled statistics and assessment. The subscription service and existing statistics remain. Control automatic connections and the external controller in FlClash. Stop foreground recorders with Ctrl+C.
 
 | Command after `uv run subconverter usage` | Behavior |
 |---|---|

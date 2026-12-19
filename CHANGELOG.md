@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+
+- Added a Mac login recorder with automatic controller reconnection. Enable it with `usage enable --record-mac`.
+- Added connection status and daily counts to `usage status`. Prioritize live events over snapshots and logs to avoid double counting.
+- Copy public rule snapshots during deployment for offline assessment on the first cycle.
+
 ## 0.7.0
 
 - Added opt-in Mac and Android statistics with daily aggregation and deduplicated imports.

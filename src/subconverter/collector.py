@@ -114,14 +114,23 @@ def parse_event(line):
     return host, key, fallback
 
 
-def receive(port, secret):
+def receive(port, secret, *, verify=None, connected=None):
     """No redirect, proxy or remote host. A failed request must not expose log contents."""
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=75)
     try:
+        if verify:
+            conn.connect()
+            verify(conn.sock)
+            conn.auto_open = False
         conn.request("GET", "/logs?level=info", headers={"Authorization": "Bearer " + secret})
         resp = conn.getresponse()
         if resp.status != 200:
             raise PermissionError(f"HTTP {resp.status}")
+        if connected:
+            # The macOS worker flushes on its own timer. A quiet stream is healthy.
+            if conn.sock is not None:
+                conn.sock.settimeout(None)
+            connected()
         while True:
             line = resp.readline(65537)
             if not line:
