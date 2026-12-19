@@ -5,7 +5,7 @@ health_check:
   lazy: true
   tolerance: 60
   timeout: 5000
-  max-failed-times: 3
+  max-failed-times: 2
   expected-status: 204
 ad_group: Ad Block
 groups:
@@ -34,7 +34,7 @@ groups:
 - name: AI Stable
   type: fallback
   members_from: Singapore
-  url: https://cp.cloudflare.com/generate_204
+  url: https://clients3.google.com/generate_204
   interval: 120
   lazy: false
 - name: AI Services

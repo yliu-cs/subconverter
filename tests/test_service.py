@@ -60,5 +60,5 @@ class ServiceTests(Workspace):
         with patch("subconverter.server.subprocess.run", return_value=Mock(returncode=0)) as run:
             periodic_refresh(stop, 12)
         self.assertEqual(run.call_count, 1)
-        self.assertEqual(run.call_args.args[0][-1], "update")
+        self.assertEqual(run.call_args.args[0][-2:], ["rules", "update"])
         stop.wait.assert_called_with(43200)

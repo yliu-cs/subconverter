@@ -80,12 +80,14 @@ def make_server(output, port):
 def periodic_refresh(stop, hours):
     while not stop.wait(hours * 3600):
         try:
-            result = subprocess.run([sys.executable, "-m", "subconverter", "update"], check=False)
+            result = subprocess.run(
+                [sys.executable, "-m", "subconverter", "rules", "update"], check=False
+            )
             if result.returncode == 0:
                 continue
         except OSError:
             pass
-        print("Automatic update failed. Serving the last valid profile.", file=sys.stderr, flush=True)
+        print("Public rule update failed. Serving the last valid profile.", file=sys.stderr, flush=True)
 
 
 def serve(output, port, hours):

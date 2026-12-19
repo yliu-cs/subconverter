@@ -22,6 +22,10 @@ uv run subconverter status
 
 When upgrading an older workspace, move `configs/local.yaml` to `config/local.yaml` and `config/Clash.yaml` to `output/`. Compare existing destinations first. Run `uv run subconverter rules update` to keep the current proxies.
 
+## Time-limited subscriptions
+
+Open the provider access window before fetching. With a complete rule cache, run `uv run subconverter update --nodes-only` within five minutes. Parallel requests preserve source priority. If any request fails, the current profile and cache remain intact. Use `uv run subconverter rules update --offline` to adjust routing or probes locally.
+
 ## Choosing an engine
 
 With `engine: auto` in [full.yaml](config/full.yaml), the generator selects Concord for FlClash 0.9.6 or later at `/Applications/FlClash.app` with an executable FlClashCore. Otherwise it selects Mihomo. Set `concord` or `mihomo` to override detection. Set `smart: false` for url-test on Concord. Both engines keep the AI Stable group.
@@ -49,7 +53,7 @@ uv run subconverter flclash connect
 uv run subconverter flclash status
 ```
 
-The user login service serves a private local URL and refreshes proxies and rules every 12 hours by default. Publishing a full profile syncs the output. Refresh the client separately. Use `connect --refresh-hours 0` to serve existing output only.
+The login service serves the profile on loopback using a random key. Every 12 hours it refreshes public rules with existing proxies. It never contacts private providers. Full publications sync automatically. Refresh the subscription in FlClash to apply changes immediately. Use `connect --refresh-hours 0` to serve only published files.
 
 Run `uv run subconverter flclash disconnect` to stop the service and remove its login item and runtime copy. Client profiles remain intact. Run `uv run subconverter flclash connect --reimport` to reopen the import dialog.
 

@@ -384,3 +384,19 @@ class PipelineTests(Workspace):
             self.assertEqual(before["proxies"], after["proxies"])
             if before["type"] != "url-test":
                 self.assertEqual(before, after)
+
+    def test_open_window_update_only_contacts_subscriptions(self):
+        self.invoke("update", "--nodes-only", fail=True)
+        self.fetch.assert_not_called()
+        self.invoke("update")
+        rules = read_mapping(self.full)["rules"]
+        self.fetch.reset_mock()
+        self.port += 1
+        self.invoke("update", "--nodes-only")
+        self.fetch.assert_called_once_with(self.url)
+        config = read_mapping(self.full)
+        self.assertEqual(config["rules"], rules)
+        self.assertEqual(config["proxies"][-1]["port"], self.port)
+        self.fetch.reset_mock()
+        self.invoke("rules", "update", "--offline")
+        self.fetch.assert_not_called()

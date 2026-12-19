@@ -1,5 +1,11 @@
 # Maintenance
 
+## Updating time-limited sources
+
+Check the rule cache with `uv run subconverter status`. Open the providers and run `uv run subconverter update --nodes-only` within five minutes. Use `uv run subconverter update` for the initial cache. The client fetches up to four unique sources in parallel, applies them in priority order and retries temporary errors once. It skips retries for HTTP 401, 403 and 404. Errors identify sources by number only.
+
+Existing profiles retain proxies from removed sources until you rebuild from updated subscriptions. The local FlClash endpoint serves validated output and needs no upstream access window.
+
 ## Updating only the rules
 
 ```sh
@@ -20,9 +26,9 @@ uv run subconverter route chatgpt.com
 
 Run `uv run subconverter flclash connect` from the project root. It validates the full profile, installs the user LaunchAgent `local.subconverter.flclash`, verifies the served digest and requests import through FlClash. Select the new subscription in the client. Later runs skip the import after a recorded download unless you pass `--reimport`.
 
-The service uses `127.0.0.1:17890`, the same port as foreground mode. Its per-project runtime under `~/Library/Application Support/SubConverter/` stores settings and resources privately. Protect this directory and keep service URLs out of logs and Git.
+The service and the foreground server share `127.0.0.1:17890`. Run only one at a time. The service uses a private per-project directory under `~/Library/Application Support/SubConverter/` to avoid background access to Desktop and Documents. It stores policy overrides, the profile, code and validation resources without private source URLs. Keep the service key and client logs private.
 
-Full publications sync to the service. Previews leave it untouched. Background updates run every 12 hours, keep valid output on failure and never write back to the repository. Redeploy after code changes. The client refreshes independently.
+Publishing a full profile syncs its policy and output. Previews stay in the workspace. By default, the first public rule refresh runs after 12 hours and repeats at that interval. The service retains valid output on failure and never writes back to the repository. Redeploy after code changes. Disconnect before moving the project. Client refresh intervals are independent.
 
 Run `uv run subconverter flclash status` to check the login item and served digest. A download does not prove the profile is selected. Run `uv run subconverter flclash disconnect` to remove the job and runtime copy while retaining the client and project files.
 
@@ -34,7 +40,7 @@ uv run subconverter serve --refresh-hours 12
 
 Copy the link with `pbcopy < .cache/subscription.url` from a second terminal on macOS. Only requests with the random key can reach the profile. Change the loopback port with `--port`. To rotate the key, stop the server, remove the link file, restart and update the client.
 
-By default `serve` serves the existing file. The first refresh runs after one interval if configured. Failures preserve previous output. Press Ctrl+C to stop. No login item is installed.
+By default `serve` only serves the profile. With a refresh interval, the first public rule update runs after one interval. Failed updates keep the previous output. Press Ctrl+C to stop. This command installs no login item.
 
 ## Switching engines
 

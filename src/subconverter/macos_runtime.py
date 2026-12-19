@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-from .settings import ConfigError
+from .settings import ConfigError, read_mapping
 from .storage import transaction
 
 INPUTS = ("checks", "clash", "custom", "dns", "full", "groups", "nodes", "rules")
@@ -25,7 +25,10 @@ def stage_inputs(add, root, online, local=None):
         add(root / path, path.read_bytes())
     private = Path(local or "config/local.yaml")
     if online:
-        add(root / "config/local.yaml", private.read_bytes() if private.is_file() else b"{}\n")
+        # The agent refreshes rules only. It never needs short-lived subscription links.
+        settings = read_mapping(private) if private.is_file() else {}
+        settings["subscriptions"] = []
+        add(root / "config/local.yaml", yaml.safe_dump(settings, allow_unicode=True).encode())
 
 
 def deploy(output, hours):

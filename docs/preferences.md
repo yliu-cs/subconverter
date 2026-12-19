@@ -11,7 +11,7 @@
 | AI Stable | fallback | 120 s | n/a | Active |
 | AI Services | select | Inherited | Inherited | Keeps selection |
 
-[Groups](../config/groups.yaml) use Google 204 for general traffic and Cloudflare 204 for AI. A timeout or an unexpected status fails the check. Tolerance limits switching. Probes cannot predict throughput or account availability.
+[Group settings](../config/groups.yaml) use www.google.com for general probes and clients3.google.com for AI. Both require HTTPS 204 within five seconds and allow two consecutive failures. A 403 fails the check. Tolerance reduces switching. Probe latency cannot guarantee throughput, account availability or uninterrupted sessions.
 
 AI Services defaults to AI Stable. Its `members_from` field expands Singapore proxies in source order. The client may retain a previous choice. You can select Singapore, Japan, the United States or an individual proxy. Empty regions are skipped. Without Singapore the stable group is omitted from AI choices. Without any of the three regions, AI Services uses REJECT. The stable group never switches countries during an outage.
 

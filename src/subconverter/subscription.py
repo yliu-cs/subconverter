@@ -1,5 +1,6 @@
 import datetime
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
 import yaml
@@ -105,8 +106,19 @@ def parse_subscription(text: str) -> list[ProxyNode]:
 
 def collect(entries, cache):
     nodes, infos = [], []
+    # Fetch unique URLs at the same time, then parse in subscription priority order.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        jobs = {}
+        for index, entry in enumerate(entries, 1):
+            if entry.url not in jobs:
+                jobs[entry.url] = pool.submit(cache.read, entry.url, "subscription", index)
+    failures = [
+        str(job.exception()) for job in jobs.values() if isinstance(job.exception(), ConfigError)
+    ]
+    if failures:
+        raise ConfigError(" ".join(failures))
     for index, entry in enumerate(entries, 1):
-        raw, headers = cache.read(entry.url, "subscription", index)
+        raw, headers = jobs[entry.url].result()
         batch = parse_subscription(raw)
         if not batch:
             raise ConfigError(f"Subscription {index} returned no usable proxies. Update cancelled.")

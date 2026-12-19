@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1
+
+- Replaced probes that returned 403. Kept the HTTPS 204 requirement and set the failure threshold to two.
+- Added parallel `update --nodes-only` with cached public rules, one retry for transient errors and safe handling of expired authorization.
+- Limited scheduled updates to public rules. Excluded upstream subscription URLs from deployed copies while keeping manual publication in sync.
+
 ## 0.5.0
 
 - Added automatic and explicit selection of Mihomo or Concord. Record the target in the profile header and keep one subscription URL.

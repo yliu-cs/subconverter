@@ -56,6 +56,11 @@ def parser_for(legacy):
     sub = parser.add_subparsers(dest="command", required=True)
     update = sub.add_parser("update", help="Fetch subscriptions, refresh caches and rebuild all profiles")
     options(update)
+    update.add_argument(
+        "--nodes-only",
+        action="store_true",
+        help="Fetch proxies in parallel during the access window using cached public rules",
+    )
     generate = sub.add_parser("generate", help="Build one profile or all profiles if no name is given")
     generate.add_argument("profile", nargs="?")
     generate.add_argument("-o", "--output", help="Output path for a single profile")
@@ -80,13 +85,13 @@ def parser_for(legacy):
     flclash = sub.add_parser("flclash", help="Manage the local FlClash subscription on macOS")
     flclash.add_argument("action", choices=["connect", "status", "disconnect"])
     flclash.add_argument(
-        "--refresh-hours", type=int, default=12, help="Hours between refreshes (0 serves the existing file only)"
+        "--refresh-hours", type=int, default=12, help="Hours between public rule refreshes (0 serves the existing file only)"
     )
     flclash.add_argument("--reimport", action="store_true", help="Reopen the FlClash import prompt")
     serve = sub.add_parser("serve", help="Serve a private subscription on the loopback interface")
     serve.add_argument("--port", type=int, default=17890)
     serve.add_argument(
-        "--refresh-hours", type=int, default=0, help="Refresh nodes and rules periodically (off by default)"
+        "--refresh-hours", type=int, default=0, help="Refresh public rules periodically (off by default)"
     )
     return parser
 
@@ -137,6 +142,9 @@ def build(args, fetch):
     entries = sources(args.url) if args.url else settings.subscriptions
     if not entries and args.command != "rules":
         raise ConfigError("Set subscriptions in config/local.yaml or pass -u.")
+    nodes_only = getattr(args, "nodes_only", False)
+    if nodes_only and (args.offline or args.rules or args.no_rules):
+        raise ConfigError("--nodes-only requires online subscriptions and cached built-in rules.")
     if args.no_rules and args.rules:
         raise ConfigError("Choose either --no-rules or -r.")
     if args.rules == "rules.ini" and not Path(args.rules).exists():
@@ -150,7 +158,9 @@ def build(args, fetch):
     else:
         rules, groups = public_rules(args.mihomo), group_policy()[0]
     filters = public("nodes")
-    cache = ResponseCache(fetch, offline=args.offline, binary=args.mihomo)
+    cache = ResponseCache(fetch, offline=args.offline, binary=args.mihomo, offline_rules=nodes_only)
+    if nodes_only and any(not cache.path(rule.url, "rules").is_file() for rule in rules):
+        raise ConfigError("Incomplete public rule cache. Run rules update or a full update during the access window.")
     if args.command == "rules":
         path = destination(load_profiles()["full"].output)
         if not path.is_file():

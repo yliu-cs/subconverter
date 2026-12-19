@@ -155,7 +155,9 @@ class FlClashTests(Workspace):
         (runtime / ".cache").mkdir(exist_ok=True)
         previous = self.output.read_bytes()
         local = Path("config/local.yaml")
-        local.write_text("subscriptions: []\n")
+        local.write_text(
+            "subscriptions: [https://sample.invalid/short-lived]\ndirect_domains: [packages.example.internal]\n"
+        )
         with (
             patch("sys.platform", "darwin"),
             patch("pathlib.Path.home", return_value=self.root),
@@ -165,7 +167,10 @@ class FlClashTests(Workspace):
             self.assertEqual((runtime / self.output).read_bytes(), previous)
             sync_published({self.output: previous + b"# next\n"}, self.output)
             self.assertEqual((runtime / self.output).read_bytes(), previous + b"# next\n")
-            self.assertEqual((runtime / local).read_bytes(), local.read_bytes())
+            data = yaml.safe_load((runtime / local).read_bytes())
+            self.assertEqual(data["subscriptions"], [])
+            self.assertEqual(data["direct_domains"], ["packages.example.internal"])
+            self.assertNotIn("short-lived", (runtime / local).read_text())
             self.assertEqual((runtime / local).stat().st_mode & 0o077, 0)
 
     def test_unrelated_login_item_is_untouched(self):

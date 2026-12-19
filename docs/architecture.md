@@ -13,7 +13,7 @@ Run from the project root. The Python package lives in `src/subconverter/`. Edit
 | `engines.py` | Detect FlClash versions and adapt Smart and GeoIP settings |
 | `validator.py` | Check references and routing and process native engine reports |
 | `cache.py`, `storage.py` | Stage responses, replace files atomically and recover from write errors |
-| `server.py` | Optional authenticated loopback subscription and periodic refresh |
+| `server.py` | Optional authenticated loopback subscription and public rule refresh |
 | `flclash.py`, `macos_runtime.py` | Install the login service, deploy the runtime, verify the endpoint and request import |
 
 ## An update from start to finish
