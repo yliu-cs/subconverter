@@ -5,7 +5,7 @@ Merge subscriptions into a single Mihomo or Concord profile at `output/Clash.yam
 ## Android QR subscription
 
 1. Connect your phone and Mac to the same trusted Wi-Fi network. Generate a full profile first.
-2. Open [Phone Subscription.command](./Phone%20Subscription.command) on the Mac or run `uv run subconverter share --reuse` at the project root. Keep the terminal open.
+2. Open [Phone Subscription.command](./Phone%20Subscription.command) on the Mac for a QR code in Ghostty or run `uv run subconverter share --reuse` from the project root. Keep the terminal open.
 3. In Android FlClash, choose Profiles > + > QR code, scan the code and select SubConverter. Use FlClash 0.9.6 or a compatible build for Smart groups.
 4. **For later updates**, rebuild the profile and reopen the launcher. Refresh the saved subscription on the phone if the Mac address and port have stayed the same.
 

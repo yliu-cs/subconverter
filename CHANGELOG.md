@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Prefer Ghostty for the phone sharing launcher and fall back to the current terminal if needed.
+
 ## 0.6.0
 
 - Added LAN QR subscriptions for Android FlClash. Share for ten minutes by default, redisplay the code or reuse a separate phone key.
