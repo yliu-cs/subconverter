@@ -1,0 +1,38 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Private inputs, generated configurations and runtime files
+/configs/*
+/config/
+/cache/
+/backups/
+*.local.*
+*.yaml
+*.yml
+!/configs/local.example.yaml
+!/.github/workflows/*.yml
+!/.github/workflows/*.yaml
+*.log
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+
+# Historical notes may contain private network details
+/docs/superpowers/
+.claude/
+.superpowers/
+.DS_Store
+.pytest_cache/
+.ruff_cache/

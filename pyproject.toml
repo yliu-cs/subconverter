@@ -1,0 +1,9 @@
+[project]
+name = "subconverter"
+version = "0.1.0"
+description = "Aggregate proxy subscriptions and generate Mihomo configurations"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "pyyaml>=6.0.3",
+]

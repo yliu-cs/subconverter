@@ -1,0 +1,17 @@
+# Copy to configs/local.yaml and edit locally. Use -u to override sources temporarily.
+subscriptions: []
+
+# Route exact domains directly using system DNS. Bypass fake IP and sniffing.
+direct_domains: []
+# Override DNS and sniffing only. Existing rules control the route.
+system_dns: []
+# Ordered Mihomo rules before public policy.
+rules: []
+
+# Uncomment and customize the entries you need.
+# direct_domains:
+#   - packages.example.internal
+# system_dns:
+#   - "+.example.internal"
+# rules:
+#   - "DOMAIN-SUFFIX,example.internal,Direct Access"

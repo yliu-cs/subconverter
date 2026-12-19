@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+if [ -x .venv/bin/python ]; then
+    exec .venv/bin/python -B .githooks/check_staged.py
+fi
+exec python3 -B .githooks/check_staged.py

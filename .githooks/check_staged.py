@@ -1,0 +1,68 @@
+"""Check Git's staged blobs. Never print matching lines or private values."""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import parse_qsl, unquote, urlsplit
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+
+def private_terms():
+    config = Path("configs/local.yaml")
+    if not config.exists():
+        return set()
+
+    import yaml
+
+    data = yaml.safe_load(config.read_text(encoding="utf-8"))
+    terms = set(data.get("direct_domains", []))
+    terms.update(host.lstrip("+*.") for host in data.get("system_dns", []))
+    for rule in data.get("rules", []):
+        fields = rule.split(",")
+        if fields[0] in {"DOMAIN", "DOMAIN-SUFFIX"}:
+            terms.add(fields[1])
+    for url in data.get("subscriptions", []):
+        terms.add(url)
+        parsed = urlsplit(unquote(url))
+        terms.add(parsed.hostname or "")
+        terms.update(value for _, value in parse_qsl(parsed.query) if len(value) >= 12)
+        terms.update(part for part in parsed.path.split("/") if len(part) >= 16)
+    return {term.lower() for term in terms if term}
+
+
+CREDENTIAL = re.compile(
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    r"|(?:github_pat_|gh[pousr]_)[a-zA-Z0-9_]{20,}"
+    r"|(?:ss|ssr|vmess|vless|trojan|hy2|hysteria2|anytls)://[a-z0-9_%-]{5,}"
+    r"|https?://[^/\s]+:[^/\s]+@"
+    r"|[?&](?:token\d*|access_token|api[_-]?key|secret|key|password)=[^&\s]{5,}"
+    r"|^\s*(?:password|uuid|private-key|api[_-]?key|token)\s*(?::\s*|=\s*['\"])\S{6,}",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def main():
+    try:
+        terms = private_terms()
+    except Exception:
+        sys.exit("Cannot check private settings. Verify configs/local.yaml and run uv sync.")
+    ignored = git("ls-files", "-ci", "--exclude-from=.gitignore", "-z").split(b"\0")
+    if any(ignored):
+        sys.exit("Refusing to commit an ignored file. Review git ls-files -ci --exclude-standard.")
+    paths = git("diff", "--cached", "--no-renames", "--name-only", "--diff-filter=ACMT", "-z")
+    for path in paths.split(b"\0"):
+        if not path:
+            continue
+        text = git("show", b":" + path).decode("utf-8", errors="ignore")
+        decoded = unquote(text)
+        lower = decoded.lower()
+        if CREDENTIAL.search(decoded) or any(term in lower for term in terms):
+            sys.exit(f"Possible private data in {path.decode(errors='replace')}. Commit stopped.")
+
+
+if __name__ == "__main__":
+    main()
