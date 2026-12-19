@@ -36,7 +36,7 @@ Run `uv run subconverter flclash status` to check the login item and served dige
 
 Use an interactive terminal on trusted Wi-Fi and the QR scanner inside FlClash. The Mac loopback URL works only on the Mac.
 
-Opening `Phone Subscription.command` forwards the command to Ghostty if available. It uses the current terminal when already in Ghostty or if Ghostty is missing.
+Double-click `Phone Subscription.app` in Finder to open Ghostty and display the code. Keep the app in the project root and create a Finder alias if desired. The commands below work without Ghostty.
 
 | Action | Command |
 |---|---|

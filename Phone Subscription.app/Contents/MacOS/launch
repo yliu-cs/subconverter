@@ -1,0 +1,7 @@
+#!/bin/sh
+# Finder runs this application directly, without a terminal or a .command handler.
+set -eu
+contents=$(cd -P "$(dirname "$0")/.." && pwd)
+project=$(cd -P "$contents/../.." && pwd)
+exec /usr/bin/open -n -b com.mitchellh.ghostty --args \
+    "--working-directory=$project" -e /bin/sh "$contents/Resources/share.sh"

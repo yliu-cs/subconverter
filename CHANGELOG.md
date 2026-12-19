@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Prefer Ghostty for the phone sharing launcher and fall back to the current terminal if needed.
+- Replaced the phone sharing script with a macOS launcher that opens Ghostty directly.
 
 ## 0.6.0
 
