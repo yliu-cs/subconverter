@@ -23,7 +23,6 @@ class Workspace(unittest.TestCase):
             "rules",
             "local.example",
             "profiles/full",
-            "profiles/singapore",
         ):
             src = Path("configs", name + ".yaml")
             shutil.copyfile(src, self.root / src)

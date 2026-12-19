@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- Switched to one full profile by default. Retired the built-in Singapore profile and SG-only flags. Kept the Singapore group and custom profiles.
+- Added separate AI routing with Singapore selected by default and manual region or proxy selection. The full profile still controls ad blocking through `ads`.
+
 ## 0.2.0
 
 - Split parsing, conversion, grouping, routing, generation, validation and storage into modules. Added the `subconverter` CLI and retained the original entry point.

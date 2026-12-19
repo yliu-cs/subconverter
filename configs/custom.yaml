@@ -1,5 +1,12 @@
 # High-priority public rules. Put private rules in the ignored local.yaml.
 rules:
+# Route ChatGPT, Codex, API, authentication, assets and uploads. Keep shared services on their normal routes.
+- DOMAIN-SUFFIX,chatgpt.com,AI Services
+- DOMAIN-SUFFIX,openai.com,AI Services
+- DOMAIN-SUFFIX,oaistatic.com,AI Services
+- DOMAIN-SUFFIX,oaiusercontent.com,AI Services
+- DOMAIN-SUFFIX,oaistatsig.com,AI Services
+- DOMAIN,cdn.openaimerge.com,AI Services
 - DOMAIN-SUFFIX,xiaohongshu.com,Direct Access
 - DOMAIN-SUFFIX,bilibili.com,Direct Access
 - DOMAIN-SUFFIX,bilibili.cn,Direct Access

@@ -41,10 +41,8 @@ def parser_for(legacy):
     parser = argparse.ArgumentParser(description="Merge subscriptions and manage Mihomo and Concord profiles")
     if legacy:
         options(parser)
-        parser.add_argument("--sg-only", "--singapore-only", action="store_true")
-        parser.add_argument("--source-config")
-        parser.add_argument("-o", "--output", default="clash_config.yaml")
-        parser.set_defaults(command="generate")
+        parser.add_argument("-o", "--output")
+        parser.set_defaults(command="generate", profile="full")
         return parser
     sub = parser.add_subparsers(dest="command", required=True)
     update = sub.add_parser("update", help="Fetch subscriptions, refresh caches and rebuild all profiles")
@@ -193,10 +191,8 @@ def writer_lock():
         yield
 
 
-def run(args, fetch, legacy):
+def run(args, fetch):
     profiles = load_profiles()
-    if legacy:
-        args.profile = "singapore" if args.sg_only else "full"
     name = getattr(args, "profile", None)
     if args.command == "status":
         return status(profiles, load_settings(args.local_config))
@@ -231,7 +227,7 @@ def main(argv=None, *, legacy=False, fetch=None):
     parser = parser_for(legacy)
     args = parser.parse_args(argv)
     try:
-        run(args, fetch or fetch_text_with_headers, legacy)
+        run(args, fetch or fetch_text_with_headers)
     except ConfigError as exc:
         parser.error(str(exc))
     except (

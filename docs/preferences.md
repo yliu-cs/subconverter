@@ -1,12 +1,10 @@
 # Defaults and profiles
 
-| Profile | Full | Singapore |
-|---|---|---|
-| Output | `config/Clash.yaml` | `config/Clash_SG.yaml` |
-| Proxies | All filtered proxies | Singapore members from full |
-| Ad blocking | Enabled | Group and matching rules removed |
-| Usage | When reported | Hidden |
-| Internal exceptions | Private settings | Inherited from full |
+The default full profile writes `config/Clash.yaml` and keeps ad blocking, usage indicators and private exceptions.
+
+AI Services is an independent select group. It lists available Singapore, Japan and United States regions in order, followed by their proxies.
+
+Membership is determined at generation time. Health checks operate within regions. Empty regions are skipped and no eligible AI proxy results in REJECT.
 
 Automatic and regional groups use fallback in source order every 120 seconds with lazy checks disabled. Switch to url-test with tolerance or load-balance per group as needed.
 
@@ -14,6 +12,6 @@ Keep connection aliases by default. Enable connection deduplication in `nodes.ya
 
 ## Adding a region
 
-Copy `configs/profiles/singapore.yaml` to a new file. The filename stem becomes the profile name. Assign a unique output and a defined regional group.
+Copy `configs/profiles/full.yaml` to a new profile. Choose a unique output, a defined region and the desired switches.
 
 Regional builds can retain only usage and ad rules present in the source. Rebuild full or all profiles after changing subscriptions, groups or rules.

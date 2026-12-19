@@ -6,7 +6,7 @@ Run `uv run subconverter status` to review local proxy, group and rule counts an
 
 - Run `uv run subconverter update` to refresh all profiles.
 - Use `uv run subconverter generate --offline` after a policy edit. New or changed sources require a successful online fetch first. Offline mode never falls back to the network.
-- Run `uv run subconverter generate singapore` to refresh only the Singapore profile.
+- Preview AI changes with `uv run subconverter generate full --offline -o preview.yaml`. Run `uv run subconverter validate config/preview.yaml`, then check AI candidate order and precedence over media rules.
 
 ## Validation and recovery
 
@@ -14,7 +14,7 @@ Structural validation detects duplicate names, empty lists, invalid ports, missi
 
 Geodata lookup checks `MIHOMO_HOME`, `cache/geodata/`, user Mihomo directories and Mac FlClash data. Supply local databases as needed. Raw engine output is suppressed to protect credentials.
 
-Each path keeps a single previous output under `backups/`. The first generation has no backup. Prefer a named rollback after updating one profile. Validate restored files before use.
+Each output keeps one previous copy under `backups/` after replacement. Use `uv run subconverter rollback full` or omit the name to restore all profiles. Restoration validates first and can be reversed. Caches, policies and the retired SG profile are unaffected.
 
 ## Development checks
 

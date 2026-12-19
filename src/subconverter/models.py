@@ -25,6 +25,7 @@ class ProxyGroup:
     filter_regex: Optional[str] = None
     lazy: bool = False
     region: bool = False
+    expand_regions: bool = False
 
 
 @dataclass

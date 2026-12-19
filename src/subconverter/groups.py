@@ -23,6 +23,7 @@ def group_policy():
                 cfg.get("pattern"),
                 cfg["lazy"],
                 cfg.get("region", False),
+                cfg.get("expand_regions", False),
             )
         )
     return groups, policy["ad_group"]
@@ -68,7 +69,8 @@ def resolve_nodes(nodes, include, exclude, deduplicate, reserved):
 def build_groups(groups, names):
     if not groups:
         return [{"name": "Proxy", "type": "select", "proxies": ["DIRECT", *names]}]
-    result = []
+    # Resolve region members before inserting DIRECT placeholders for empty groups.
+    members = {}
     for group in groups:
         selected = []
         if group.filter_regex:
@@ -76,6 +78,20 @@ def build_groups(groups, names):
             selected.extend(name for name in names if pattern.search(name))
         for ref in group.proxies:
             selected.extend(names if ref == ".*" else [ref])
+        members[group.name] = selected
+
+    regions = {group.name for group in groups if group.region}
+    result = []
+    for group in groups:
+        selected = members[group.name]
+        if group.expand_regions:
+            if group.gtype != "select" or not selected or not set(selected) <= regions:
+                raise ConfigError("expand_regions requires a select group of regions.")
+            available = [ref for ref in selected if members[ref]]
+            # An empty region normally offers DIRECT. Never inherit that fallback here.
+            selected = available + [node for ref in available for node in members[ref]]
+            if not selected:
+                selected = ["REJECT"]
         data = {
             "name": group.name,
             "type": group.gtype,

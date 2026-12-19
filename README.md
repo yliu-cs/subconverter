@@ -1,6 +1,12 @@
 # SubConverter
 
-Build full and Singapore Mihomo profiles from multiple subscriptions using shared routing and private settings.
+Build a single Mihomo profile at `config/Clash.yaml` from multiple subscriptions with separate AI routing.
+
+## Choosing an AI route
+
+Import the full profile in rule mode. AI Services selects Singapore by default. Choose another available region or a specific proxy without changing ordinary traffic.
+
+Switch clients using the old SG file to the full profile. The built-in Singapore profile and SG-specific flags have been retired.
 
 ## First use
 
@@ -26,7 +32,6 @@ uv run subconverter status
 |---|---|
 | `update` | Refresh subscriptions and rules and generate all profiles |
 | `generate full` | Refresh the full profile online |
-| `generate singapore` | Derive Singapore from the current full profile |
 | `generate --offline` | Build from cached responses |
 | `generate full --offline -o preview.yaml` | Preview the full profile offline |
 | `validate [profile or file]` | Validate selected profiles or a file |
@@ -43,9 +48,9 @@ Validation checks proxies, group references, cycles and the final route. If inst
 | [clash.yaml](configs/clash.yaml) | Listener, runtime and sniffing options |
 | [nodes.yaml](configs/nodes.yaml) | Filtering and deduplication |
 | [custom.yaml](configs/custom.yaml) | Priority routing |
-| [full.yaml](configs/profiles/full.yaml) and [singapore.yaml](configs/profiles/singapore.yaml) | Profile options |
+| [full.yaml](configs/profiles/full.yaml) | Full profile settings |
 
-Legacy commands `uv run python main.py -o Clash.yaml` and `uv run python main.py --sg-only -o Clash_SG.yaml` remain available. Public policies moved from `rules.ini` to YAML. Use `-r` for an external ACL4SSR file.
+The legacy `uv run python main.py` entry point builds full. Policies moved from `rules.ini` to YAML. Pass `-r` for external ACL4SSR rules.
 
 ## Maintenance
 

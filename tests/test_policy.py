@@ -30,6 +30,25 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(resolved["type"], "fallback")
         self.assertFalse(resolved["lazy"])
 
+    def test_ai_excludes_empty_groups_and_never_defaults_to_direct(self):
+        policy, _ = group_policy()
+        for names, expected in (
+            (["Other"], ["REJECT"]),
+            (
+                ["JP 1", "SG 1", "US 1"],
+                [
+                    "Singapore",
+                    "Japan",
+                    "United States",
+                    "SG 1",
+                    "JP 1",
+                    "US 1",
+                ],
+            ),
+        ):
+            groups = {g["name"]: g for g in build_groups(policy, names)}
+            self.assertEqual(groups["AI Services"]["proxies"], expected)
+
     def test_filters_and_collisions_do_not_mutate_input(self):
         items = [
             ProxyNode(n, "ss", "demo.invalid", 443)

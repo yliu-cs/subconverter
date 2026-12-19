@@ -26,6 +26,14 @@ groups:
   type: fallback
   proxies:
   - .*
+- name: AI Services
+  type: select
+  # Include only regions with eligible proxies and allow individual selection.
+  expand_regions: true
+  proxies:
+  - Singapore
+  - Japan
+  - United States
 - name: Telegram
   type: select
   proxies:
