@@ -1,6 +1,6 @@
 # SubConverter
 
-Merge subscriptions into one Mihomo profile in `output/Clash.yaml`. Use latency tests for ordinary traffic and ordered failover for AI services.
+Merge subscriptions into a single Mihomo or Concord profile at `output/Clash.yaml`. Smart or latency tests select general routes. AI traffic uses ordered fallback.
 
 ## Getting started
 
@@ -21,6 +21,20 @@ uv run subconverter status
 ```
 
 When upgrading an older workspace, move `configs/local.yaml` to `config/local.yaml` and `config/Clash.yaml` to `output/`. Compare existing destinations first. Run `uv run subconverter rules update` to keep the current proxies.
+
+## Choosing an engine
+
+With `engine: auto` in [full.yaml](config/full.yaml), the generator selects Concord for FlClash 0.9.6 or later at `/Applications/FlClash.app` with an executable FlClashCore. Otherwise it selects Mihomo. Set `concord` or `mihomo` to override detection. Set `smart: false` for url-test on Concord. Both engines keep the AI Stable group.
+
+With a full profile and cached rules, preview both engines offline without changing the published subscription.
+
+```sh
+uv run subconverter rules update --offline --engine mihomo -o preview-mihomo.yaml
+uv run subconverter rules update --offline --engine concord -o preview-concord.yaml
+uv run subconverter validate output/preview-concord.yaml
+```
+
+Validation follows the engine marker in the file header. Use `CONCORD_BIN` or `--concord` for a standalone Concord validator. Concord profiles require native validation. Mihomo decodes MRS. Without it, compatible MetaCubeX sources use text. See [maintenance](docs/maintenance.md).
 
 ## Using FlClash
 
@@ -60,7 +74,7 @@ The service listens on loopback. On macOS, copy the link from another terminal w
 | `route chatgpt.com` | Predict the matching policy, position and source offline |
 | `update` | Fetch proxies and rules and generate every profile |
 | `generate full --offline` | Rebuild the full profile from cached responses |
-| `validate [profile or file]` | Validate structure and use Mihomo when installed |
+| `validate [profile or file]` | Check structure and run the target validator |
 | `status` | Inspect proxies, caches, traffic and output offline |
 
 The legacy `uv run python main.py` entry point still builds full. An external `-r` file or `--no-rules` replaces the default public routing and groups.

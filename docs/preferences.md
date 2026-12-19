@@ -6,14 +6,16 @@
 
 | Group | Method | Interval | Tolerance | While idle |
 |---|---|---:|---:|---|
-| Auto Select | url-test | 300 s | 80 ms | On demand |
-| Six regions | url-test | 180 s | 60 ms | On demand |
+| Auto Select | Smart or url-test | 300 s | 80 ms | On demand |
+| Six regions | Smart or url-test | 180 s | 60 ms | On demand |
 | AI Stable | fallback | 120 s | n/a | Active |
 | AI Services | select | Inherited | Inherited | Keeps selection |
 
-[Groups](../config/groups.yaml) use HTTPS 204 checks with a five-second timeout and a failure threshold of three. Tolerance reduces unnecessary switches. Latency cannot guarantee throughput or session continuity.
+[Groups](../config/groups.yaml) use Google 204 for general traffic and Cloudflare 204 for AI. A timeout or an unexpected status fails the check. Tolerance limits switching. Probes cannot predict throughput or account availability.
 
 AI Services defaults to AI Stable. Its `members_from` field expands Singapore proxies in source order. The client may retain a previous choice. You can select Singapore, Japan, the United States or an individual proxy. Empty regions are skipped. Without Singapore the stable group is omitted from AI choices. Without any of the three regions, AI Services uses REJECT. The stable group never switches countries during an outage.
+
+Concord converts seven url-test groups to Smart by default. Smart uses latency and recent performance for new connections and may retain a route for a site. See [Smart groups](https://github.com/concord-net/concord/blob/main/docs/usage.md#smart-groups). Mihomo uses url-test. Both retain manual selection and ordered AI fallback. Choosing a specific proxy may override automatic selection.
 
 ## Proxies and additional profiles
 

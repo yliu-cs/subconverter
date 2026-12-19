@@ -367,3 +367,20 @@ class PipelineTests(Workspace):
         self.invoke("rules", "diff")
         self.assertIn("added 1 | removed 1", self.log.getvalue())
         self.assertTrue(all(p.read_bytes() == data for p, data in old.items()))
+
+    def test_dual_engine_preview_has_identical_nodes_and_rules(self):
+        self.invoke("update", "--engine", "mihomo")
+        source = read_mapping(self.full)
+        self.invoke("rules", "update", "--offline", "--engine", "concord", "-o", "candidate.yaml")
+        new = read_mapping(Path("output/candidate.yaml"))
+        self.assertEqual(new["proxies"], source["proxies"])
+        self.assertEqual(new["rules"], source["rules"])
+        self.assertEqual(new["rule-providers"], source["rule-providers"])
+        self.assertEqual(new["dns"], source["dns"])
+        self.assertEqual(sum(g["type"] == "smart" for g in new["proxy-groups"]), 7)
+        self.assertEqual(sum(g["type"] == "url-test" for g in source["proxy-groups"]), 7)
+        self.assertEqual(read_mapping(self.full), source)
+        for before, after in zip(source["proxy-groups"], new["proxy-groups"]):
+            self.assertEqual(before["proxies"], after["proxies"])
+            if before["type"] != "url-test":
+                self.assertEqual(before, after)

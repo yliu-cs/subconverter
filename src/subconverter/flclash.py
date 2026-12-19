@@ -18,7 +18,7 @@ from .macos_runtime import deploy, runtime_root
 from .server import PULL_FILE, URL_FILE
 from .settings import ConfigError, read_mapping
 from .storage import transaction
-from .validator import check_mihomo, validate
+from .validator import check_engine, validate
 
 LABEL = "local.subconverter.flclash"
 PORT = 17890
@@ -176,8 +176,9 @@ def manage(action, output, hours=12, reimport=False):
 
     if not output.is_file() or output.is_symlink():
         raise ConfigError("Run uv run subconverter update to build the full profile first.")
-    validate(read_mapping(output))
-    check_mihomo(output)
+    doc = read_mapping(output)
+    validate(doc)
+    check_engine(output, doc)
     open_flclash()
     desired = plistlib.dumps(agent_config(hours))
     if not loaded:

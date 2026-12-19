@@ -95,6 +95,8 @@ def load_profiles() -> dict:
             or Path(profile.output).name != profile.output
             or not profile.output.endswith(".yaml")
             or profile.output.casefold() in outputs
+            or profile.engine not in ("auto", "concord", "mihomo")
+            or type(profile.smart) is not bool
             or type(profile.ads) is not bool
             or type(profile.show_traffic) is not bool
             or (profile.region is not None and not isinstance(profile.region, str))

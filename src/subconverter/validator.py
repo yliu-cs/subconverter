@@ -1,5 +1,6 @@
-"""Structural checks and optional isolated Mihomo configuration tests."""
+"""Structural and isolated, engine-specific validation without logging private data."""
 
+import json
 import os
 import shutil
 import subprocess
@@ -7,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 from .cache import ResponseCache
+from .engines import concord_binary, profile_engine
 from .generator import is_display
 from .rules import split_rule
 from .settings import ConfigError, read_mapping
@@ -75,7 +77,7 @@ def validate(config):
             or not refs
         ):
             raise ConfigError(f"Group {i} is invalid or has a duplicate name.")
-        if group.get("type") not in ("select", "fallback", "load-balance", "url-test"):
+        if group.get("type") not in ("select", "fallback", "load-balance", "url-test", "smart"):
             raise ConfigError(f"Group {i} has an invalid type.")
         if group["type"] != "select" and (
             not group.get("url")
@@ -83,6 +85,10 @@ def validate(config):
             or group["interval"] <= 0
         ):
             raise ConfigError(f"Invalid health check in group {i}.")
+        if group.get("type") == "smart" and (
+            group.get("tolerance", 0) not in range(65536) or not isinstance(group.get("url"), str)
+        ):
+            raise ConfigError(f"Smart settings out of range in group {i}.")
         for field in ("timeout", "max-failed-times", "tolerance"):
             if field in group and (
                 type(group[field]) is not int or group[field] < (0 if field == "tolerance" else 1)
@@ -130,6 +136,7 @@ def check_mihomo(path: Path, *, binary=None, cache=None):
     roots = [
         Path(".cache/geodata"),
         home / ".config/mihomo",
+        home / ".config/clash",
         home / "Library/Application Support/com.follow.clash",
     ]
     if os.getenv("MIHOMO_HOME"):
@@ -185,3 +192,54 @@ def check_mihomo(path: Path, *, binary=None, cache=None):
         if run.returncode:
             raise ConfigError("Mihomo validation failed. Check the configuration and local geodata.")
         return True
+
+
+def check_concord(path: Path, *, binary=None):
+    """Concord can return success after dropping nodes. Treat warnings as a failed build."""
+    executable = concord_binary(binary)
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.run(
+                [executable, "-t", "-c", str(path.resolve())],
+                cwd=tmp,
+                env={**os.environ, "HOME": tmp},
+                capture_output=True,
+                timeout=30,
+                check=False,
+            )
+        if result.returncode:
+            raise ConfigError("Concord rejected the configuration. Check engine compatibility.")
+        report = json.loads(result.stdout)
+        if (
+            not isinstance(report, dict)
+            or "error" in report
+            or not isinstance(report.get("warnings"), list)
+        ):
+            raise ConfigError("Concord returned an invalid validation report.")
+        warnings = report["warnings"]
+        if any(
+            not isinstance(w, dict)
+            or w.get("level") != "info"
+            or (w.get("subject") or {}).get("kind") == "node"
+            for w in warnings
+        ):
+            raise ConfigError(
+                f"Concord reported {len(warnings)} notices including a behavior warning. Publication stopped."
+            )
+        if warnings:
+            print(f"Concord returned {len(warnings)} informational notices.")
+        return True
+    except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError, UnicodeError, AttributeError):
+        raise ConfigError("Cannot run Concord or parse its report. Check the version and executable path.") from None
+
+
+def check_engine(path, config, *, engine="auto", mihomo=None, concord=None, cache=None):
+    name = profile_engine(path, config, engine)
+    if name == "concord":
+        check_concord(path, binary=concord)
+        return "Concord"
+    if any(group["type"] == "smart" for group in config["proxy-groups"]):
+        raise ConfigError("Generate a Mihomo profile before using Mihomo with a Smart configuration.")
+    if check_mihomo(path, binary=mihomo, cache=cache):
+        return "Mihomo"
+    return None

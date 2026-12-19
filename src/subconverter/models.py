@@ -51,3 +51,5 @@ class Profile:
     region: Optional[str] = None
     ads: bool = True
     show_traffic: bool = True
+    engine: str = "auto"
+    smart: bool = True

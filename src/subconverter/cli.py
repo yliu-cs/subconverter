@@ -9,6 +9,7 @@ from pathlib import Path
 import yaml
 
 from .cache import ResponseCache
+from .engines import ENGINES, adapt, resolve_engine
 from .generator import build_clash_config, is_display, render
 from .groups import group_policy
 from .protocols import clash_dict_to_node
@@ -25,7 +26,13 @@ from .subscription import (
     parse_subscription_userinfo,
     traffic_summary,
 )
-from .validator import check_mihomo, validate
+from .validator import check_engine, validate
+
+
+def engine_options(parser):
+    parser.add_argument("--engine", choices=ENGINES, help="Choose the engine (defaults to the profile setting)")
+    parser.add_argument("--concord", help="Path to Concord or a compatible FlClashCore")
+    parser.add_argument("--mihomo", help="Path to Mihomo for validation and MRS conversion")
 
 
 def options(parser):
@@ -36,7 +43,7 @@ def options(parser):
     parser.add_argument("-e", "--exclude", action="append", help="Exclude proxies matching a regular expression")
     parser.add_argument("-r", "--rules", help="Use an external ACL4SSR INI file")
     parser.add_argument("--no-rules", action="store_true", help="Generate only a basic group and exact direct routes")
-    parser.add_argument("--mihomo", help="Path to the required Mihomo validator")
+    engine_options(parser)
 
 
 def parser_for(legacy):
@@ -56,13 +63,13 @@ def parser_for(legacy):
     options(generate)
     check = sub.add_parser("validate", help="Validate all profiles, a named profile or a file")
     check.add_argument("profile", nargs="?")
-    check.add_argument("--mihomo")
+    engine_options(check)
     status = sub.add_parser("status", help="Check profiles, subscriptions and caches offline")
     status.add_argument("--local-config")
     rule_parser = sub.add_parser("rules", help="Inspect, compare or update rules without fetching private subscriptions")
     rule_parser.add_argument("action", choices=["check", "diff", "update"])
     rule_parser.add_argument("--offline", action="store_true")
-    rule_parser.add_argument("--mihomo")
+    engine_options(rule_parser)
     rule_parser.add_argument(
         "--history", action="store_true", help="Look up the latest upstream commit date for each public GitHub file"
     )
@@ -212,8 +219,9 @@ def generate(args, profiles, selected, fetch):
             raise ConfigError("Cannot overwrite private settings.")
         if region_only and target.resolve() == source.resolve():
             raise ConfigError("A regional profile cannot overwrite its source.")
-        config = render(base, profile)
-        lines = [f"# SubConverter | {name}"]
+        engine = resolve_engine(args.engine or profile.engine)
+        config = adapt(render(base, profile), engine, smart=profile.smart)
+        lines = [f"# SubConverter | {name}", f"# engine: {engine}"]
         if profile.show_traffic:
             lines.extend(header)
         outputs[target] = encode(config, lines)
@@ -222,7 +230,7 @@ def generate(args, profiles, selected, fetch):
         and destination(output).resolve()
         != destination(next(iter(selected.values())).output).resolve()
     )
-    publish(outputs, cache, args.mihomo, save_cache=not preview)
+    publish(outputs, cache, args.mihomo, save_cache=not preview, concord=args.concord)
     print("Wrote " + ", ".join(selected))
     if not preview and "full" in selected:
         from .macos_runtime import sync_published
@@ -248,6 +256,15 @@ def writer_lock():
         except BlockingIOError:
             raise ConfigError("Another update is running.") from None
         yield
+
+
+def validate_file(path, args):
+    doc = read_mapping(path)
+    summary = validate(doc)
+    engine = check_engine(
+        path, doc, engine=args.engine or "auto", mihomo=args.mihomo, concord=args.concord
+    )
+    report(summary, engine)
 
 
 def run(args, fetch):
@@ -296,14 +313,14 @@ def run(args, fetch):
     if name and name not in profiles:
         if args.command == "validate" and Path(name).is_file():
             path = Path(name)
-            return report(validate(read_mapping(path)), check_mihomo(path, binary=args.mihomo))
+            return validate_file(path, args)
         raise ConfigError("Unknown profile. Available profiles: " + ", ".join(profiles))
     selected = {name: profiles[name]} if name else profiles
     if args.command == "validate":
         for key, profile in selected.items():
             path = destination(profile.output)
             print(key, end=" | ")
-            report(validate(read_mapping(path)), check_mihomo(path, binary=args.mihomo))
+            validate_file(path, args)
         return
     with writer_lock():
         generate(args, profiles, selected, fetch)

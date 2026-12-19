@@ -1,6 +1,6 @@
 # Groups appear in this order. Set region for regional groups. .* expands to all eligible proxies.
 health_check:
-  url: https://www.gstatic.com/generate_204
+  url: https://www.google.com/generate_204
   interval: 180
   lazy: true
   tolerance: 60
@@ -34,6 +34,7 @@ groups:
 - name: AI Stable
   type: fallback
   members_from: Singapore
+  url: https://cp.cloudflare.com/generate_204
   interval: 120
   lazy: false
 - name: AI Services

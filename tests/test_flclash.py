@@ -98,7 +98,7 @@ class FlClashTests(Workspace):
         with (
             patch("sys.platform", "darwin"),
             patch("pathlib.Path.home", return_value=self.root),
-            patch("subconverter.flclash.check_mihomo"),
+            patch("subconverter.flclash.check_engine"),
             patch("subconverter.flclash.endpoint", return_value=self.url),
             patch("socket.socket"),
             patch("subconverter.macos_runtime.shutil.which", return_value=None),

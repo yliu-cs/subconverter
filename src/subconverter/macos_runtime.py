@@ -40,15 +40,17 @@ def deploy(output, hours):
         for package in (Path(__file__).parent, Path(yaml.__file__).parent):
             for src in package.rglob("*.py"):
                 add(root / package.name / src.relative_to(package), src.read_bytes())
-        core = os.getenv("MIHOMO_BIN") or shutil.which("mihomo")
-        if hours and core:
-            temp = add(root / "bin/mihomo", Path(core).read_bytes())
-            temp.chmod(0o700)
         if hours:
-            for name in ("GeoIP.dat", "GeoSite.dat"):
+            for program in ("mihomo", "concord"):
+                core = shutil.which(os.getenv(program.upper() + "_BIN") or program)
+                if core:
+                    temp = add(root / "bin" / program, Path(core).read_bytes())
+                    temp.chmod(0o700)
+            for name in ("GeoIP.dat", "GeoSite.dat", "Country.mmdb", "ASN.mmdb"):
                 places = [
                     Path(".cache/geodata"),
                     Path.home() / ".config/mihomo",
+                    Path.home() / ".config/clash",
                     Path.home() / "Library/Application Support/com.follow.clash",
                 ]
                 if os.getenv("MIHOMO_HOME"):

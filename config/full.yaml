@@ -3,3 +3,6 @@ output: Clash.yaml
 region: null
 ads: true
 show_traffic: true
+# Auto detects the local FlClash version. Only Concord converts url-test to Smart.
+engine: auto
+smart: true

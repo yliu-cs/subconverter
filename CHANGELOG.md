@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Added automatic and explicit selection of Mihomo or Concord. Record the target in the profile header and keep one subscription URL.
+- Enabled Smart for Concord automatic and regional groups. Kept ordered AI fallback and separate HTTPS 204 probes.
+- Added native Concord validation and blocked publication on warnings that affect behavior. Retained Mihomo previews, MRS decoding and support for older clients.
+- Added support for both validators in the macOS service.
+
 ## 0.4.1
 
 - Added macOS `flclash connect`, `status` and `disconnect` for login startup, profile sync, import and download checks.

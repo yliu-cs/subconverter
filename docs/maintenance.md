@@ -36,6 +36,15 @@ Copy the link with `pbcopy < .cache/subscription.url` from a second terminal on 
 
 By default `serve` serves the existing file. The first refresh runs after one interval if configured. Failures preserve previous output. Press Ctrl+C to stop. No login item is installed.
 
+## Switching engines
+
+- Run `rules diff --offline`, then `rules update --engine concord --offline -o preview.yaml`. Compare proxy counts, regional order, direct routes and all 23 rule providers. Prefix these commands with `uv run subconverter`.
+- `--engine` overrides the profile for a single build. Background refreshes follow the saved profile. Validation reads the engine header and treats unmarked Smart profiles as Concord.
+- Concord uses MMDB. Conversion removes Mihomo's geodata-mode, geox-url.geoip and the unsupported global fingerprint while retaining node fingerprints, GeoSite, MMDB, private DNS and references. See [engine compatibility](https://github.com/concord-net/concord/blob/main/docs/compatibility.md).
+- Concord lookup checks `--concord`, `CONCORD_BIN`, a compatible FlClashCore and then PATH. The validator parses JSON from `-t -c` and blocks publication for missing engines, malformed reports, node warnings and behavior warnings. Diagnostics omit raw warning text.
+- After a client upgrade, run `uv run subconverter rules update --offline` and refresh FlClash. Check Smart groups, AI Stable, the system proxy, providers and connectivity. To disable Smart temporarily, set `smart: false` in `config/full.yaml` and rebuild.
+- Before downgrading the client, set `engine: mihomo`, regenerate, refresh and verify that all seven automatic groups use url-test. Keep any temporary recovery copy private.
+
 ## Validation and recovery
 
 Structural checks cover duplicate names, ports, authentication, references, cycles, health checks, providers and MATCH. Mihomo validation uses a temporary directory with the same rule snapshots. Lookup checks `--mihomo`, `MIHOMO_BIN` and PATH. If unavailable, only structural checks run. Geodata lookup checks `MIHOMO_HOME`, `.cache/geodata/`, user Mihomo directories and the Mac FlClash directory.

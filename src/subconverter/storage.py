@@ -8,7 +8,7 @@ from pathlib import Path
 import yaml
 
 from .settings import ConfigError, read_mapping
-from .validator import check_mihomo, validate
+from .validator import check_engine, validate
 
 
 def encode(config, header):
@@ -60,12 +60,13 @@ def transaction():
                 path.unlink(missing_ok=True)
 
 
-def publish(outputs, cache=None, binary=None, *, save_cache=True):
+def publish(outputs, cache=None, binary=None, *, save_cache=True, concord=None):
     with transaction() as add:
         for target, data in outputs.items():
             temp = add(target, data)
-            summary = validate(read_mapping(temp))
-            engine = check_mihomo(temp, binary=binary, cache=cache)
+            config = read_mapping(temp)
+            summary = validate(config)
+            engine = check_engine(temp, config, mihomo=binary, concord=concord, cache=cache)
             report(summary, engine)
         if cache and save_cache:
             for path, data in cache.pending.items():
@@ -74,7 +75,7 @@ def publish(outputs, cache=None, binary=None, *, save_cache=True):
 
 def report(summary, engine):
     nodes, groups, rules = summary
-    method = "Structure and Mihomo validation passed" if engine else "Structure validated. Mihomo unavailable"
+    method = f"Structure and {engine} validation passed" if engine else "Structure validated. Mihomo unavailable"
     print(f"{nodes} proxies | {groups} groups | {rules} rules | {method}")
 
 
