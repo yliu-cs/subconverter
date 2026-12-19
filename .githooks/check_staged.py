@@ -25,7 +25,8 @@ def private_terms():
         fields = rule.split(",")
         if fields[0] in {"DOMAIN", "DOMAIN-SUFFIX"}:
             terms.add(fields[1])
-    for url in data.get("subscriptions", []):
+    for item in data.get("subscriptions", []):
+        url = item["url"] if isinstance(item, dict) else item
         terms.add(url)
         parsed = urlsplit(unquote(url))
         terms.add(parsed.hostname or "")
@@ -58,6 +59,19 @@ def main():
         if not path:
             continue
         text = git("show", b":" + path).decode("utf-8", errors="ignore")
+        if path.startswith(b"configs/") and path.endswith(b".yaml"):
+            import yaml
+
+            try:
+                values = yaml.safe_load(text)
+                if (
+                    not isinstance(values, dict)
+                    or values.get("subscriptions")
+                    or "proxies" in values
+                ):
+                    sys.exit("Refusing to commit private subscriptions or a generated config.")
+            except yaml.YAMLError:
+                sys.exit("Invalid YAML in configs/.")
         decoded = unquote(text)
         lower = decoded.lower()
         if CREDENTIAL.search(decoded) or any(term in lower for term in terms):

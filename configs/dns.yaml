@@ -1,0 +1,56 @@
+# Base DNS policy. Merge private resolution exceptions from local.yaml.
+enable: true
+listen: :1053
+ipv6: true
+prefer-h3: true
+respect-rules: true
+proxy-server-nameserver:
+- https://dns.alidns.com/dns-query
+- https://doh.pub/dns-query
+enhanced-mode: fake-ip
+fake-ip-range: 198.18.0.1/16
+cache-algorithm: arc
+use-system-hosts: true
+fake-ip-filter:
+- +.lan
+- +.local
+- +.msftconnecttest.com
+- +.msftncsi.com
+- localhost.ptlogin2.qq.com
+- +.srv.nintendo.net
+- '*.n.n.srv.nintendo.net'
+- +.stun.playstation.net
+- xbox.*.microsoft.com
+- +.xboxlive.com
+- +.time.edu.cn
+- +.ntp.org.cn
+- +.pool.ntp.org
+- time1.cloud.tencent.com
+- +.music.163.com
+- +.126.net
+- musicapi.taihe.com
+- music.taihe.com
+- +.y.qq.com
+- +.music.tc.qq.com
+- +.kuwo.cn
+- +.kugou.com
+- +.miyoushe.com
+- +.mihoyo.com
+- +.ghproxy.com
+- +.push.apple.com
+- +.stun.*.*.stun.*.*
+- lens.l.google.com
+- stun.l.google.com
+default-nameserver:
+- 223.5.5.5
+- 119.29.29.29
+nameserver:
+- https://dns.alidns.com/dns-query
+- https://doh.pub/dns-query
+nameserver-policy:
+  geosite:cn,private:
+  - https://dns.alidns.com/dns-query
+  - https://doh.pub/dns-query
+  geosite:geolocation-!cn:
+  - https://dns.cloudflare.com/dns-query
+  - https://dns.google/dns-query

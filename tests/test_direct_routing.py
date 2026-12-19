@@ -3,7 +3,6 @@ import unittest
 from local_settings import LocalSettings
 from main import ProxyGroup, RuleSet, build_clash_config
 
-
 INTERNAL_DOMAIN = "packages.example.internal"
 
 
@@ -15,8 +14,10 @@ class DirectRoutingTests(unittest.TestCase):
             rules=["DOMAIN-SUFFIX,example.internal,Office"],
         )
         self.config = build_clash_config(
-            [], [RuleSet("Office", raw_rule="[]FINAL")],
-            [ProxyGroup("Office", "select", ["DIRECT"])], settings=self.settings,
+            [],
+            [RuleSet("Office", raw_rule="[]FINAL")],
+            [ProxyGroup("Office", "select", ["DIRECT"])],
+            settings=self.settings,
         )
 
     def test_routes_only_the_exact_internal_domain_directly(self):

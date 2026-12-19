@@ -15,3 +15,9 @@ rules: []
 #   - "+.example.internal"
 # rules:
 #   - "DOMAIN-SUFFIX,example.internal,Direct Access"
+#
+# Subscriptions also accept mappings. Higher priority comes first. Default priority is zero.
+# subscriptions:
+#   - url: https://source.invalid/example
+#     label: Example
+#     priority: 10

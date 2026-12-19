@@ -1,0 +1,5 @@
+# Full profile.
+output: Clash.yaml
+region: null
+ads: true
+show_traffic: true

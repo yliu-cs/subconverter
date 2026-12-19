@@ -1,0 +1,5 @@
+# Derive the regional profile from the full profile.
+output: Clash_SG.yaml
+region: Singapore
+ads: false
+show_traffic: false

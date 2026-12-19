@@ -1,9 +1,23 @@
 [project]
 name = "subconverter"
-version = "0.1.0"
+version = "0.2.0"
 description = "Aggregate proxy subscriptions and generate Mihomo configurations"
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
     "pyyaml>=6.0.3",
 ]
+
+[project.scripts]
+subconverter = "subconverter.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.ruff]
+target-version = "py39"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]

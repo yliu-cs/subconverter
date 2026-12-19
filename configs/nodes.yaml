@@ -1,0 +1,5 @@
+# Preserve different names for identical connections by default.
+exclude:
+- Traffic|Expire
+include: []
+deduplicate: false

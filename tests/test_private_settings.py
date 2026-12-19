@@ -1,27 +1,32 @@
 import io
 import sys
-import tempfile
-import unittest
 from contextlib import redirect_stderr, redirect_stdout
-from pathlib import Path
 from unittest.mock import patch
 
 import yaml
+from workspace import Workspace
 
 from local_settings import LocalSettings, load_settings
 from main import main, write_yaml_config
 
 
-class PrivateSettingsTests(unittest.TestCase):
+class PrivateSettingsTests(Workspace):
     def setUp(self):
-        temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        self.private = Path(temp.name) / "local.yaml"
-        self.output = Path(temp.name) / "output.yaml"
+        super().setUp()
+        folder = self.root / "private"
+        folder.mkdir()
+        self.private = folder / "local.yaml"
+        self.output = folder / "output.yaml"
         self.url = "https://source.invalid/private-test-value"
         self.private.write_text(yaml.safe_dump({"subscriptions": [self.url]}))
-        self.args = ["main.py", "--no-rules", "--local-config", str(self.private),
-                     "-o", str(self.output)]
+        self.args = [
+            "main.py",
+            "--no-rules",
+            "--local-config",
+            str(self.private),
+            "-o",
+            str(self.output),
+        ]
 
     def test_example_has_no_private_values(self):
         self.assertEqual(load_settings("configs/local.example.yaml"), LocalSettings())
@@ -35,7 +40,7 @@ class PrivateSettingsTests(unittest.TestCase):
     @patch("main.fetch_text_with_headers")
     def test_urls_hidden_in_logs_and_generated_header(self, fetch):
         fetch.return_value = (
-            "proxies: [{name: demo, type: ss, server: demo.invalid, port: 1234}]",
+            "proxies: [{name: demo, type: ss, server: demo.invalid, port: 1234, cipher: aes-128-gcm, password: demo}]",
             {"subscription-userinfo": "total=100; download=10"},
         )
         log = io.StringIO()
@@ -53,8 +58,12 @@ class PrivateSettingsTests(unittest.TestCase):
         fetch.side_effect = OSError(override)
         self.output.write_text("previous")
         log = io.StringIO()
-        with patch.object(sys, "argv", self.args + ["-u", override]),\
-                redirect_stdout(log), redirect_stderr(log), self.assertRaises(SystemExit):
+        with (
+            patch.object(sys, "argv", self.args + ["-u", override]),
+            redirect_stdout(log),
+            redirect_stderr(log),
+            self.assertRaises(SystemExit),
+        ):
             main()
         fetch.assert_called_once_with(override)
         self.assertNotIn("private-test-value", log.getvalue())

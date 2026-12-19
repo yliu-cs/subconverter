@@ -1,0 +1,8 @@
+# High-priority public rules. Put private rules in the ignored local.yaml.
+rules:
+- DOMAIN-SUFFIX,xiaohongshu.com,Direct Access
+- DOMAIN-SUFFIX,bilibili.com,Direct Access
+- DOMAIN-SUFFIX,bilibili.cn,Direct Access
+- DOMAIN-SUFFIX,bilivideo.com,Direct Access
+- DOMAIN-SUFFIX,arxiv.org,United States
+- DOMAIN-SUFFIX,arxiv-vanity.com,United States
