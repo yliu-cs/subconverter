@@ -70,6 +70,12 @@ def parser_for(legacy):
     route = sub.add_parser("route", help="Check a domain or IP against the local rule snapshot")
     route.add_argument("address")
     route.add_argument("--mihomo")
+    flclash = sub.add_parser("flclash", help="Manage the local FlClash subscription on macOS")
+    flclash.add_argument("action", choices=["connect", "status", "disconnect"])
+    flclash.add_argument(
+        "--refresh-hours", type=int, default=12, help="Hours between refreshes (0 serves the existing file only)"
+    )
+    flclash.add_argument("--reimport", action="store_true", help="Reopen the FlClash import prompt")
     serve = sub.add_parser("serve", help="Serve a private subscription on the loopback interface")
     serve.add_argument("--port", type=int, default=17890)
     serve.add_argument(
@@ -218,6 +224,15 @@ def generate(args, profiles, selected, fetch):
     )
     publish(outputs, cache, args.mihomo, save_cache=not preview)
     print("Wrote " + ", ".join(selected))
+    if not preview and "full" in selected:
+        from .macos_runtime import sync_published
+
+        try:
+            sync_published(outputs, destination(profiles["full"].output), args.local_config)
+        except (ConfigError, ValueError, OSError) as exc:
+            raise ConfigError(
+                "Profiles generated but service sync failed. Run flclash connect again."
+            ) from exc
 
 
 @contextmanager
@@ -238,6 +253,12 @@ def writer_lock():
 def run(args, fetch):
     profiles = load_profiles()
     name = getattr(args, "profile", None)
+    if args.command == "flclash":
+        from .flclash import manage
+
+        return manage(
+            args.action, destination(profiles["full"].output), args.refresh_hours, args.reimport
+        )
     if args.command == "serve":
         from .server import serve
 

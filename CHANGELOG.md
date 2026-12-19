@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Added macOS `flclash connect`, `status` and `disconnect` for login startup, profile sync, import and download checks.
+
 ## 0.4.0
 
 - Adopted HTTP providers, MRS, GeoSite and GeoIP alongside priority rules and selected inline entries. Added audits, diffs, static lookups and critical domain checks.

@@ -13,6 +13,7 @@ Run from the project root. The Python package lives in `src/subconverter/`. Edit
 | `validator.py` | Check references, routing and optional Mihomo validation |
 | `cache.py`, `storage.py` | Stage responses, replace files atomically and recover from write errors |
 | `server.py` | Optional authenticated loopback subscription and periodic refresh |
+| `flclash.py`, `macos_runtime.py` | Install the login service, deploy the runtime, verify the endpoint and request import |
 
 ## An update from start to finish
 

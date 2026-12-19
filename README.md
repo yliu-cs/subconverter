@@ -26,7 +26,22 @@ When upgrading an older workspace, move `configs/local.yaml` to `config/local.ya
 
 Load `output/Clash.yaml` in rule mode. The client needs access to remote rules and geodata on first use. Select AI Stable under AI Services to follow the Singapore proxies in source order, or choose a region or proxy manually.
 
-Mihomo refreshes remote providers after import. For proxies and inline policies, run the optional local server and add its URL in FlClash with periodic client refresh.
+### macOS integration
+
+Run these commands after building the full profile. Confirm the initial import of `SubConverter.yaml` in FlClash and select the subscription. Existing profiles remain available.
+
+```sh
+uv run subconverter flclash connect
+uv run subconverter flclash status
+```
+
+The user login service serves a private local URL and refreshes proxies and rules every 12 hours by default. Publishing a full profile syncs the output. Refresh the client separately. Use `connect --refresh-hours 0` to serve existing output only.
+
+Run `uv run subconverter flclash disconnect` to stop the service and remove its login item and runtime copy. Client profiles remain intact. Run `uv run subconverter flclash connect --reimport` to reopen the import dialog.
+
+### Foreground service
+
+You can also start a foreground server and add its link manually.
 
 ```sh
 uv run subconverter serve --refresh-hours 12

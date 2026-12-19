@@ -1,5 +1,6 @@
 """Optional loopback subscription endpoint. Never log request paths or secrets."""
 
+import hashlib
 import re
 import secrets
 import subprocess
@@ -13,6 +14,7 @@ from .storage import transaction
 from .validator import validate
 
 URL_FILE = Path(".cache/subscription.url")
+PULL_FILE = Path(".cache/subscription.last")
 
 
 def make_server(output, port):
@@ -50,11 +52,19 @@ def make_server(output, port):
                 return
             self.send_response(200)
             self.send_header("Content-Type", "application/yaml; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="SubConverter.yaml"')
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(content)))
+            self.send_header("ETag", '"' + hashlib.sha256(content).hexdigest() + '"')
             self.end_headers()
             if self.command == "GET":
                 self.wfile.write(content)
+                # Only record a completed download. Health probes use HEAD.
+                try:
+                    with transaction() as add:
+                        add(PULL_FILE, hashlib.sha256(endpoint.encode()).hexdigest().encode())
+                except (OSError, ConfigError):
+                    pass
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     host = f"127.0.0.1:{server.server_port}"

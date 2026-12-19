@@ -16,7 +16,17 @@ uv run subconverter route chatgpt.com
 
 `rules update` recovers proxies from the current profile and reapplies filters, groups and DNS without contacting subscription providers. A full update can restore filtered proxies. A preview validates the output without replacing the published cache. After an initial `update`, use `uv run subconverter generate --offline` to rebuild from saved responses.
 
-## Local subscription service
+## macOS login service
+
+Run `uv run subconverter flclash connect` from the project root. It validates the full profile, installs the user LaunchAgent `local.subconverter.flclash`, verifies the served digest and requests import through FlClash. Select the new subscription in the client. Later runs skip the import after a recorded download unless you pass `--reimport`.
+
+The service uses `127.0.0.1:17890`, the same port as foreground mode. Its per-project runtime under `~/Library/Application Support/SubConverter/` stores settings and resources privately. Protect this directory and keep service URLs out of logs and Git.
+
+Full publications sync to the service. Previews leave it untouched. Background updates run every 12 hours, keep valid output on failure and never write back to the repository. Redeploy after code changes. The client refreshes independently.
+
+Run `uv run subconverter flclash status` to check the login item and served digest. A download does not prove the profile is selected. Run `uv run subconverter flclash disconnect` to remove the job and runtime copy while retaining the client and project files.
+
+## Foreground subscription server
 
 ```sh
 uv run subconverter serve --refresh-hours 12
@@ -24,7 +34,7 @@ uv run subconverter serve --refresh-hours 12
 
 Copy the link with `pbcopy < .cache/subscription.url` from a second terminal on macOS. Only requests with the random key can reach the profile. Change the loopback port with `--port`. To rotate the key, stop the server, remove the link file, restart and update the client.
 
-`serve` only serves files by default. A configured refresh runs after one interval and preserves earlier output on failure. Set the client interval separately. Press Ctrl+C to stop.
+By default `serve` serves the existing file. The first refresh runs after one interval if configured. Failures preserve previous output. Press Ctrl+C to stop. No login item is installed.
 
 ## Validation and recovery
 
