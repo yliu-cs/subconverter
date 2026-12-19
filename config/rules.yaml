@@ -1,0 +1,103 @@
+# HTTP providers update independently. Filter mixed lists before inlining.
+interval: 86400
+private:
+- GEOSITE,private,DIRECT
+- GEOIP,private,DIRECT,no-resolve
+sources:
+- id: lan
+  target: Direct Access
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/LocalAreaNetwork.list
+- id: whitelist
+  target: Direct Access
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/UnBan.list
+- id: ads
+  target: Ad Block
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanAD.list
+- id: app-ads
+  target: Ad Block
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanProgramAD.list
+- id: google-fcm
+  target: Direct Access
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/GoogleFCM.list
+- id: google-cn
+  target: Direct Access
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/GoogleCN.list
+- id: github
+  target: Proxy Select
+  url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/github.mrs
+  behavior: domain
+  format: mrs
+- id: telegram
+  target: Telegram
+  url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/telegram.mrs
+  behavior: domain
+  format: mrs
+- id: telegram-ip
+  target: Telegram
+  url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/telegram.mrs
+  behavior: ipcidr
+  format: mrs
+- id: youtube
+  target: YouTube
+  url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/youtube.mrs
+  behavior: domain
+  format: mrs
+- id: onedrive
+  target: Direct Access
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/OneDrive.list
+- id: microsoft-cn
+  target: Direct Access
+  url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/microsoft@cn.mrs
+  behavior: domain
+  format: mrs
+- id: apple-cn
+  target: Direct Access
+  url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/apple-cn.mrs
+  behavior: domain
+  format: mrs
+- id: microsoft
+  target: Direct Access
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Microsoft.list
+- id: apple
+  target: Direct Access
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Apple.list
+- id: netease
+  target: Direct Access
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/NetEaseMusic.list
+- id: epic
+  target: Direct Access
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Epic.list
+- id: sony
+  target: Direct Access
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Sony.list
+- id: steam
+  target: Direct Access
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Steam.list
+- id: cn-media
+  target: Direct Access
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaMedia.list
+  inline: true
+- id: global-media
+  target: Global Media
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ProxyMedia.list
+  inline: true
+- id: proxy
+  target: Proxy Select
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ProxyGFWlist.list
+- id: proxy-extra
+  target: Proxy Select
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/ProxyGFWlist.list
+- id: cn-domain
+  target: Direct Access
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaDomain.list
+- id: cn-company
+  target: Direct Access
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaCompanyIp.list
+- id: download
+  target: Direct Access
+  url: https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Download.list
+  inline: true
+final:
+- GEOSITE,cn,Direct Access
+- GEOIP,CN,Direct Access,no-resolve
+- MATCH,Catch All

@@ -1,9 +1,12 @@
 # Groups appear in this order. Set region for regional groups. .* expands to all eligible proxies.
 health_check:
-  url: http://www.gstatic.com/generate_204
-  interval: 120
-  lazy: false
-  tolerance: 50
+  url: https://www.gstatic.com/generate_204
+  interval: 180
+  lazy: true
+  tolerance: 60
+  timeout: 5000
+  max-failed-times: 3
+  expected-status: 204
 ad_group: Ad Block
 groups:
 - name: Proxy Select
@@ -23,13 +26,21 @@ groups:
   proxies:
   - .*
 - name: Auto Select
-  type: fallback
+  type: url-test
+  interval: 300
+  tolerance: 80
   proxies:
   - .*
+- name: AI Stable
+  type: fallback
+  members_from: Singapore
+  interval: 120
+  lazy: false
 - name: AI Services
   type: select
   # Include only regions with eligible proxies and allow individual selection.
   expand_regions: true
+  preferred_group: AI Stable
   proxies:
   - Singapore
   - Japan
@@ -98,26 +109,26 @@ groups:
   - South Korea
   - Manual Select
 - name: Hong Kong
-  type: fallback
+  type: url-test
   region: true
   pattern: \u6e2f|(?<![A-Za-z])HK(?![A-Za-z])|Hong Kong
 - name: Japan
-  type: fallback
+  type: url-test
   region: true
   pattern: \u65e5\u672c|\u5ddd\u65e5|\u4e1c\u4eac|\u5927\u962a|\u6cc9\u65e5|\u57fc\u7389|\u6caa\u65e5|\u6df1\u65e5|[^-]\u65e5|(?<![A-Za-z])JP(?![A-Za-z])|Japan
 - name: United States
-  type: fallback
+  type: url-test
   region: true
   pattern: \u7f8e|\u6ce2\u7279\u5170|\u8fbe\u62c9\u65af|\u4fc4\u52d2\u5188|\u51e4\u51f0\u57ce|\u8d39\u5229\u8499|\u7845\u8c37|\u62c9\u65af\u7ef4\u52a0\u65af|\u6d1b\u6749\u77f6|\u5723\u4f55\u585e|\u5723\u514b\u62c9\u62c9|\u897f\u96c5\u56fe|\u829d\u52a0\u54e5|(?<![A-Za-z])US(?![A-Za-z])|United States
 - name: Taiwan
-  type: fallback
+  type: url-test
   region: true
   pattern: \u53f0|\u65b0\u5317|\u5f70\u5316|(?<![A-Za-z])TW(?![A-Za-z])|Taiwan
 - name: Singapore
-  type: fallback
+  type: url-test
   region: true
   pattern: \u65b0\u52a0\u5761|\u5761|\u72ee\u57ce|(?<![A-Za-z])SG(?![A-Za-z])|Singapore
 - name: South Korea
-  type: fallback
+  type: url-test
   region: true
   pattern: KR|Korea|(?<![A-Za-z])KOR(?![A-Za-z])|\u9996\u5c14|\u97e9|\u97d3

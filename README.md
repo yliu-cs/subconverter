@@ -1,24 +1,18 @@
 # SubConverter
 
-Build a single Mihomo profile at `config/Clash.yaml` from multiple subscriptions with separate AI routing.
+Merge subscriptions into one Mihomo profile in `output/Clash.yaml`. Use latency tests for ordinary traffic and ordered failover for AI services.
 
-## Choosing an AI route
+## Getting started
 
-Import the full profile in rule mode. AI Services selects Singapore by default. Choose another available region or a specific proxy without changing ordinary traffic.
-
-Switch clients using the old SG file to the full profile. The built-in Singapore profile and SG-specific flags have been retired.
-
-## First use
-
-Run at the project root with Python 3.9+, uv and a macOS or Linux environment with file locking.
+Run commands from the project root on macOS or Linux with Python 3.9+, uv and `flock`. Install Mihomo on PATH or set `MIHOMO_BIN` for native validation.
 
 ```sh
 uv sync --locked
 git config --local core.hooksPath .githooks
-(umask 077 && cp -n configs/local.example.yaml configs/local.yaml)
+(umask 077 && cp -n config/local.example.yaml config/local.yaml)
 ```
 
-Set `subscriptions` in `configs/local.yaml`. Add local routing and DNS exceptions there. Initial generation fetches subscriptions and rules.
+Add subscriptions and private overrides to `config/local.yaml`. Review [listener settings](config/clash.yaml) before starting. LAN access is enabled by default. The initial build fetches subscriptions and public rules.
 
 ```sh
 uv run subconverter update
@@ -26,38 +20,46 @@ uv run subconverter validate
 uv run subconverter status
 ```
 
-## Common operations
+When upgrading an older workspace, move `configs/local.yaml` to `config/local.yaml` and `config/Clash.yaml` to `output/`. Compare existing destinations first. Run `uv run subconverter rules update` to keep the current proxies.
+
+## Using FlClash
+
+Load `output/Clash.yaml` in rule mode. The client needs access to remote rules and geodata on first use. Select AI Stable under AI Services to follow the Singapore proxies in source order, or choose a region or proxy manually.
+
+Mihomo refreshes remote providers after import. For proxies and inline policies, run the optional local server and add its URL in FlClash with periodic client refresh.
+
+```sh
+uv run subconverter serve --refresh-hours 12
+```
+
+The service listens on loopback. On macOS, copy the link from another terminal with `pbcopy < .cache/subscription.url`. Keep it private. The imported profile still works while the server is stopped. Restart the service for updates. See [maintenance](docs/maintenance.md).
+
+## Commands
 
 | Command after `uv run subconverter` | Purpose |
 |---|---|
-| `update` | Refresh subscriptions and rules and generate all profiles |
-| `generate full` | Refresh the full profile online |
-| `generate --offline` | Build from cached responses |
-| `generate full --offline -o preview.yaml` | Preview the full profile offline |
-| `validate [profile or file]` | Validate selected profiles or a file |
-| `status` | Show proxy counts, rule counts, cached usage and backup status |
-| `rollback [profile]` | Restore one or all previous profiles |
+| `rules check --history` | Inspect sources, duplicate conditions, conflicts, regression cases and upstream dates |
+| `rules diff` | Compare current and proposed rules without publishing |
+| `rules update` | Reuse proxies and refresh rules, groups, DNS and runtime settings |
+| `rules update --offline -o preview.yaml` | Preview cached policies at `output/preview.yaml` |
+| `route chatgpt.com` | Predict the matching policy, position and source offline |
+| `update` | Fetch proxies and rules and generate every profile |
+| `generate full --offline` | Rebuild the full profile from cached responses |
+| `validate [profile or file]` | Validate structure and use Mihomo when installed |
+| `status` | Inspect proxies, caches, traffic and output offline |
 
-Validation checks proxies, group references, cycles and the final route. If installed, Mihomo runs with `-t`. Set `MIHOMO_BIN` or `--mihomo` to select an executable and `MIHOMO_HOME` for geodata. Without a binary the report indicates structural validation only.
+The legacy `uv run python main.py` entry point still builds full. An external `-r` file or `--no-rules` replaces the default public routing and groups.
 
-## Configuration
+## Workspace
 
-| File | Settings |
+| Directory | Contents |
 |---|---|
-| [Local template](configs/local.example.yaml) | Private subscriptions and overrides |
-| [clash.yaml](configs/clash.yaml) | Listener, runtime and sniffing options |
-| [nodes.yaml](configs/nodes.yaml) | Filtering and deduplication |
-| [custom.yaml](configs/custom.yaml) | Priority routing |
-| [full.yaml](configs/profiles/full.yaml) | Full profile settings |
+| [config/](config/) | Policies, full profile, regression checks and untracked settings |
+| `output/` | Generated FlClash profiles |
+| `.cache/` | Successful responses, locks and local links, excluded from Git |
+| [src/subconverter/](src/subconverter/) | CLI, conversion, providers and local services |
+| [tests/](tests/) | Temporary workspaces and synthetic subscriptions |
 
-The legacy `uv run python main.py` entry point builds full. Policies moved from `rules.ini` to YAML. Pass `-r` for external ACL4SSR rules.
+Protect settings, output and caches locally. There are no persistent backups. Keep credentials out of Git, documentation and shell history.
 
-## Maintenance
-
-- [Architecture and data flow](docs/architecture.md)
-- [Defaults and profiles](docs/preferences.md)
-- [Routing priority](docs/routing.md)
-- [Testing, publication and recovery](docs/maintenance.md)
-- [Changelog](CHANGELOG.md)
-
-Keep private settings, output, caches and backups local. Transfer `configs/local.yaml` securely when migrating. Never paste credentials into documentation, tests, shell history or commit messages.
+[Architecture](docs/architecture.md) | [Preferences](docs/preferences.md) | [Routing](docs/routing.md) | [Maintenance](docs/maintenance.md) | [Changelog](CHANGELOG.md)

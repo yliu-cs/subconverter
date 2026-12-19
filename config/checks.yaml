@@ -1,0 +1,14 @@
+# Expected first public match per domain. Private overrides take precedence.
+domains:
+  chatgpt.com: AI Services
+  ws.chatgpt.com: AI Services
+  api.openai.com: AI Services
+  auth.openai.com: AI Services
+  files.oaiusercontent.com: AI Services
+  cdn.oaistatic.com: AI Services
+  arxiv.org: United States
+  bilibili.com: Direct Access
+  github.com: Proxy Select
+  youtube.com: YouTube
+  t.me: Telegram
+  login.microsoftonline.com: Direct Access

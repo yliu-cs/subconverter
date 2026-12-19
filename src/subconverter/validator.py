@@ -6,9 +6,10 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from .cache import ResponseCache
 from .generator import is_display
 from .rules import split_rule
-from .settings import ConfigError
+from .settings import ConfigError, read_mapping
 
 
 def validate(config):
@@ -43,6 +44,22 @@ def validate(config):
     if not nodes:
         raise ConfigError("No usable proxies remain after filtering.")
 
+    providers = config.get("rule-providers", {})
+    if not isinstance(providers, dict):
+        raise ConfigError("Invalid rule provider definition.")
+    for provider in providers.values():
+        if (
+            not isinstance(provider, dict)
+            or provider.get("type") != "http"
+            or not str(provider.get("url", "")).startswith("https://")
+            or provider.get("format") not in ("mrs", "text")
+            or provider.get("behavior") not in ("domain", "ipcidr", "classical")
+            or provider.get("format") == "mrs"
+            and provider.get("behavior") == "classical"
+            or type(provider.get("interval")) is not int
+            or provider["interval"] <= 0
+        ):
+            raise ConfigError("Invalid rule provider URL, format or interval.")
     graph = {}
     for i, group in enumerate(groups, 1):
         if not isinstance(group, dict):
@@ -66,6 +83,11 @@ def validate(config):
             or group["interval"] <= 0
         ):
             raise ConfigError(f"Invalid health check in group {i}.")
+        for field in ("timeout", "max-failed-times", "tolerance"):
+            if field in group and (
+                type(group[field]) is not int or group[field] < (0 if field == "tolerance" else 1)
+            ):
+                raise ConfigError(f"Invalid {field} in group {i}.")
         if not all(isinstance(ref, str) for ref in refs):
             raise ConfigError("Group members must be strings.")
         graph[name] = set(refs) - nodes - builtin
@@ -89,6 +111,8 @@ def validate(config):
     valid = nodes | graph.keys() | builtin
     for i, rule in enumerate(rules, 1):
         match, target, _ = split_rule(rule)
+        if match.startswith("RULE-SET,") and match.partition(",")[2] not in providers:
+            raise ConfigError(f"Rule {i} references an undefined rule set.")
         if target not in valid:
             raise ConfigError(f"Rule {i} references an unknown policy.")
         if (match == "MATCH") != (i == len(rules)):
@@ -96,7 +120,7 @@ def validate(config):
     return len(nodes), len(groups), len(rules)
 
 
-def check_mihomo(path: Path, *, binary=None):
+def check_mihomo(path: Path, *, binary=None, cache=None):
     """Use a private scratch home. Never echo core output containing personal data."""
     explicit = binary or os.getenv("MIHOMO_BIN")
     executable = explicit or shutil.which("mihomo")
@@ -104,13 +128,23 @@ def check_mihomo(path: Path, *, binary=None):
         return False
     home = Path.home()
     roots = [
-        Path("cache/geodata"),
+        Path(".cache/geodata"),
         home / ".config/mihomo",
         home / "Library/Application Support/com.follow.clash",
     ]
     if os.getenv("MIHOMO_HOME"):
         roots.insert(0, Path(os.environ["MIHOMO_HOME"]))
     with tempfile.TemporaryDirectory() as tmp:
+        snapshot = ResponseCache(None, offline=True)
+        if cache:
+            snapshot.pending = cache.pending
+        for key, ref in read_mapping(path).get("rule-providers", {}).items():
+            dest = (Path(tmp) / ref["path"]).resolve()
+            if not dest.is_relative_to(Path(tmp).resolve()):
+                raise ConfigError("Rule set path escapes the working directory.")
+            body, _ = snapshot.read(ref["url"], "rules", key)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(body if isinstance(body, bytes) else body.encode())
         for filename in ("GeoIP.dat", "GeoSite.dat", "Country.mmdb", "ASN.mmdb"):
             for root in roots:
                 source = next(

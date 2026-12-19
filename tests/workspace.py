@@ -13,7 +13,7 @@ class Workspace(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        (self.root / "configs/profiles").mkdir(parents=True)
+        (self.root / "config/profiles").mkdir(parents=True)
         for name in (
             "clash",
             "custom",
@@ -22,9 +22,10 @@ class Workspace(unittest.TestCase):
             "nodes",
             "rules",
             "local.example",
-            "profiles/full",
+            "full",
+            "checks",
         ):
-            src = Path("configs", name + ".yaml")
+            src = Path("config", name + ".yaml")
             shutil.copyfile(src, self.root / src)
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(self.root)

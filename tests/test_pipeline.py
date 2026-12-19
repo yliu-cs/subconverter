@@ -8,17 +8,17 @@ import yaml
 from workspace import Workspace
 
 from subconverter.cli import main
-from subconverter.rules import split_rule
+from subconverter.rules.audit import from_output, match
 from subconverter.settings import ConfigError, load_profiles, read_mapping
-from subconverter.storage import backup_path, transaction
+from subconverter.storage import transaction
 
 
 class PipelineTests(Workspace):
     def setUp(self):
         super().setUp()
-        self.full = Path("config", load_profiles()["full"].output)
+        self.full = Path("output", load_profiles()["full"].output)
         self.url = "https://sample.invalid/sub/private-test-value"
-        self.local = Path("configs/local.yaml")
+        self.local = Path("config/local.yaml")
         self.local.write_text(
             yaml.safe_dump(
                 {
@@ -27,6 +27,15 @@ class PipelineTests(Workspace):
                 }
             )
         )
+        # Text fixtures keep tests independent of the optional Mihomo executable.
+        policy = Path("config/rules.yaml")
+        data = read_mapping(policy)
+        for source in data["sources"]:
+            if source.get("format") == "mrs":
+                source["url"] = source["url"].replace(".mrs", ".list")
+                source["format"] = "text"
+        policy.write_text(yaml.safe_dump(data))
+        self.source_count = len(data["sources"])
         self.port = 1234
         self.fetch = Mock(side_effect=self.response)
         self.log = io.StringIO()
@@ -53,6 +62,18 @@ class PipelineTests(Workspace):
                     ]
                 }
             ), {"subscription-userinfo": "total=250; upload=11", "cookie": "discard-me"}
+        if "/geo/geosite/" in url:
+            return {
+                "microsoft@cn.list": "+.microsoft.cn",
+                "apple-cn.list": "+.apple.cn",
+                "github.list": "+.github.com",
+                "telegram.list": "+.t.me",
+                "youtube.list": "+.youtube.com",
+            }[url.rsplit("/", 1)[-1]], {}
+        if "/geo/geoip/" in url:
+            return "192.0.2.0/24", {}
+        if url.endswith("/Microsoft.list"):
+            return "DOMAIN-SUFFIX,microsoftonline.com", {}
         if url.endswith(("BanAD.list", "ChinaDomain.list")):
             return "DOMAIN,shared.example.org", {}
         if url.endswith("ProxyMedia.list"):
@@ -70,23 +91,23 @@ class PipelineTests(Workspace):
         self.assertNotIn("private-test-value", self.log.getvalue())
 
     def add_region(self):
-        Path("configs/profiles/us.yaml").write_text(
+        Path("config/profiles/us.yaml").write_text(
             yaml.safe_dump({"region": "United States", "output": "US.yaml", "show_traffic": False})
         )
-        return Path("config/US.yaml")
+        return Path("output/US.yaml")
 
     def test_update_and_offline_only_generate_full(self):
         self.assertEqual(list(load_profiles()), ["full"])
         self.invoke("update")
-        self.assertEqual(self.fetch.call_count, 23)
-        self.assertEqual(list(Path("config").glob("*.yaml")), [self.full])
+        self.assertEqual(self.fetch.call_count, self.source_count + 1)
+        self.assertEqual(list(Path("output").glob("*.yaml")), [self.full])
         f = read_mapping(self.full)
         self.assertEqual(len(f["proxies"]), 7)
         self.assertEqual(f["rules"][0], "DOMAIN,packages.example.internal,DIRECT")
         self.assertIn("Ad Block", self.full.read_text())
         self.assertIn("DOMAIN-SUFFIX,arxiv.org,United States", f["rules"])
         self.assertFalse(any("Data used" in ref for g in f["proxy-groups"] for ref in g["proxies"]))
-        for path in Path("cache").glob("*.json"):
+        for path in Path(".cache").glob("*.json"):
             self.assertEqual(path.stat().st_mode & 0o077, 0)
             self.assertNotIn("discard-me", path.read_text())
             self.assertNotIn("private-test-value", path.read_text())
@@ -102,7 +123,7 @@ class PipelineTests(Workspace):
             with redirect_stderr(self.log), self.assertRaises(SystemExit):
                 main([flag], legacy=True, fetch=self.fetch)
         self.fetch.assert_not_called()
-        self.assertFalse(Path("config").exists())
+        self.assertFalse(Path("output").exists())
 
     def test_ai_policy_is_independent_and_precedes_remote_matches(self):
         self.invoke("update")
@@ -110,20 +131,17 @@ class PipelineTests(Workspace):
         groups = {g["name"]: g for g in config["proxy-groups"]}
         ai = groups["AI Services"]
         self.assertEqual(ai["type"], "select")
-        self.assertEqual(ai["proxies"], ["Singapore", "United States", "SG 01", "US 01"])
-        self.assertEqual(groups["Singapore"]["type"], "fallback")
+        self.assertEqual(
+            ai["proxies"], ["AI Stable", "Singapore", "United States", "SG 01", "US 01"]
+        )
+        self.assertEqual(groups["Singapore"]["type"], "url-test")
+        self.assertEqual(groups["AI Stable"]["type"], "fallback")
+        self.assertEqual(groups["AI Stable"]["proxies"], ["SG 01"])
+
+        entries = from_output(config)
 
         def first_policy(host):
-            for rule in config["rules"]:
-                expr, policy, _ = split_rule(rule)
-                kind, _, value = expr.partition(",")
-                if (
-                    (kind == "DOMAIN" and host == value)
-                    or (kind == "DOMAIN-SUFFIX" and (host == value or host.endswith("." + value)))
-                    or (kind == "DOMAIN-KEYWORD" and value in host)
-                    or kind == "MATCH"
-                ):
-                    return policy
+            return match(host, config["rules"], entries)[0]
 
         for host in (
             "chatgpt.com",
@@ -136,17 +154,21 @@ class PipelineTests(Workspace):
             "cdn.openaimerge.com",
         ):
             self.assertEqual(first_policy(host), ai["name"], host)
-        self.assertEqual(first_policy("youtube.com"), "Global Media")
+        self.assertEqual(first_policy("youtube.com"), "YouTube")
         self.assertEqual(first_policy("notopenai.com"), "Global Media")
         self.assertEqual(first_policy("packages.example.internal"), "DIRECT")
 
     def test_ads_can_be_disabled_without_removing_ai(self):
-        profile = Path("configs/profiles/full.yaml")
+        profile = Path("config/full.yaml")
         profile.write_text(yaml.safe_dump({**read_mapping(profile), "ads": False}))
         self.invoke("update")
         self.assertNotIn("Ad Block", self.full.read_text())
         self.assertIn("AI Services", self.full.read_text())
-        self.assertIn("DOMAIN,shared.example.org,Direct Access", read_mapping(self.full)["rules"])
+        config = read_mapping(self.full)
+        self.assertNotIn("ads", config["rule-providers"])
+        self.assertEqual(
+            match("shared.example.org", config["rules"], from_output(config))[0], "Direct Access"
+        )
 
     def test_private_policy_precedes_public_ai_rules(self):
         data = read_mapping(self.local)
@@ -164,11 +186,11 @@ class PipelineTests(Workspace):
         self.fetch.side_effect = [self.response(self.url), OSError(self.url)]
         self.invoke("update", fail=True)
         self.assertFalse(self.full.exists())
-        self.assertFalse(any(Path("cache").glob("*.json")))
+        self.assertFalse(any(Path(".cache").glob("*.json")))
 
     def test_reject_missing_source_preserving_cache_and_previous_output(self):
         self.invoke("update")
-        before = {p: p.read_bytes() for p in [self.full, *Path("cache").glob("*.json")]}
+        before = {p: p.read_bytes() for p in [self.full, *Path(".cache").glob("*.json")]}
         self.port += 1
         self.fetch.side_effect = [self.response(self.url), ("<html>unavailable</html>", {})]
         self.invoke("update", fail=True)
@@ -184,9 +206,9 @@ class PipelineTests(Workspace):
         self.engine.side_effect = [True, ConfigError("test failure")]
         self.invoke("update", fail=True)
         self.assertEqual(before, [p.read_bytes() for p in (self.full, other)])
-        self.assertFalse(backup_path(self.full).exists())
+        self.assertFalse(Path("backups").exists())
 
-    def test_rollback_and_missing_backup(self):
+    def test_successful_replacement_has_no_persistent_backup(self):
         self.invoke("update")
         first = self.full.read_bytes()
         self.invoke("rollback", fail=True)
@@ -194,8 +216,7 @@ class PipelineTests(Workspace):
         self.invoke("update")
         self.assertNotEqual(first, self.full.read_bytes())
         self.invoke("generate", "--offline")
-        self.invoke("rollback")
-        self.assertEqual(first, self.full.read_bytes())
+        self.assertFalse(Path("backups").exists())
 
     def test_add_region_by_configuration_only(self):
         other = self.add_region()
@@ -210,7 +231,7 @@ class PipelineTests(Workspace):
         self.assertEqual(result, read_mapping(other))
 
     def test_duplicate_output_rejected_before_network_access(self):
-        Path("configs/profiles/copy.yaml").write_text(yaml.safe_dump({"output": self.full.name}))
+        Path("config/profiles/copy.yaml").write_text(yaml.safe_dump({"output": self.full.name}))
         self.invoke("update", fail=True)
         self.fetch.assert_not_called()
 
@@ -243,7 +264,7 @@ class PipelineTests(Workspace):
                 }
             )
         )
-        filters = Path("configs/nodes.yaml")
+        filters = Path("config/nodes.yaml")
         filters.write_text("deduplicate: true\ninclude: []\nexclude: []\n")
         self.invoke("update")
         names = [p["name"] for p in read_mapping(self.full)["proxies"]]
@@ -267,3 +288,82 @@ class PipelineTests(Workspace):
         self.assertEqual(one.read_bytes(), b"old")
         self.assertFalse(two.exists())
         self.assertFalse(list(self.root.glob("tmp*.yaml")))
+
+    def test_rule_commands_never_request_subscriptions(self):
+        self.invoke("update")
+        original = self.full.read_bytes()
+        self.fetch.reset_mock()
+        self.invoke("rules", "check")
+        self.invoke("rules", "diff")
+        self.assertIn("added 0 | removed 0", self.log.getvalue())
+        self.assertEqual(self.full.read_bytes(), original)
+        self.invoke("rules", "update")
+        self.assertEqual(self.full.read_bytes(), original)
+        self.assertFalse(any(call.args[0] == self.url for call in self.fetch.call_args_list))
+        self.fetch.reset_mock()
+        self.invoke("rules", "update", "--offline")
+        self.invoke("route", "github.com")
+        self.invoke("route", "chatgpt.com")
+        self.assertIn("Proxy Select", self.log.getvalue())
+        self.assertIn("AI Services", self.log.getvalue())
+        self.fetch.assert_not_called()
+
+    def test_rules_update_preserves_on_regression(self):
+        self.invoke("update")
+        original = self.full.read_bytes()
+        path = Path("config/checks.yaml")
+        path.write_text(yaml.safe_dump({"domains": {"youtube.com": "DIRECT"}}))
+        self.invoke("rules", "update", "--offline", fail=True)
+        self.assertIn("Domain check", self.log.getvalue())
+        self.assertEqual(self.full.read_bytes(), original)
+
+    def test_provider_health_and_selection_behavior(self):
+        self.invoke("update")
+        config = read_mapping(self.full)
+        self.assertEqual(len(config["rule-providers"]), self.source_count - 3)
+        self.assertIn("RULE-SET,telegram-ip,Telegram,no-resolve", config["rules"])
+        self.assertIn("GEOSITE,cn,Direct Access", config["rules"])
+        self.assertIn("GEOIP,CN,Direct Access,no-resolve", config["rules"])
+        for ref in config["rule-providers"].values():
+            self.assertEqual(ref["interval"], 86400)
+        groups = {g["name"]: g for g in config["proxy-groups"]}
+        for name, kind, period, tolerance, lazy in (
+            ("Auto Select", "url-test", 300, 80, True),
+            ("Singapore", "url-test", 180, 60, True),
+            ("AI Stable", "fallback", 120, None, False),
+        ):
+            g = groups[name]
+            self.assertEqual(
+                (g["type"], g["interval"], g.get("tolerance"), g["lazy"]),
+                (kind, period, tolerance, lazy),
+            )
+            self.assertEqual(g["expected-status"], 204)
+            self.assertTrue(g["url"].startswith("https://"))
+
+    def test_preview_never_changes_active_rule_cache(self):
+        self.invoke("update")
+        old = {p: p.read_bytes() for p in [self.full, *Path(".cache").glob("*.json")]}
+
+        def change(url):
+            if url.endswith("ProxyMedia.list"):
+                return "DOMAIN-SUFFIX,preview-only.invalid", {}
+            return self.response(url)
+
+        self.fetch.side_effect = change
+        self.invoke("rules", "update", "-o", "preview.yaml")
+        self.assertIn("preview-only.invalid", Path("output/preview.yaml").read_text())
+        self.assertTrue(all(p.read_bytes() == data for p, data in old.items()))
+
+    def test_rules_diff_never_writes(self):
+        self.invoke("update")
+        old = {p: p.read_bytes() for p in [self.full, *Path(".cache").glob("*.json")]}
+
+        def change(url):
+            if url.endswith("ProxyGFWlist.list"):
+                return "DOMAIN-SUFFIX,new.example.org", {}
+            return self.response(url)
+
+        self.fetch.side_effect = change
+        self.invoke("rules", "diff")
+        self.assertIn("added 1 | removed 1", self.log.getvalue())
+        self.assertTrue(all(p.read_bytes() == data for p, data in old.items()))

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Adopted HTTP providers, MRS, GeoSite and GeoIP alongside priority rules and selected inline entries. Added audits, diffs, static lookups and critical domain checks.
+- Enabled latency selection with tolerance for general and regional groups. Added ordered fallback for AI services.
+- Moved policies, output and caches to `config/`, `output/` and `.cache/`. Retired persistent backups and rollback. Kept write failure recovery.
+- Added an optional loopback subscription service, periodic refreshes and policy updates using existing nodes.
+
 ## 0.3.0
 
 - Switched to one full profile by default. Retired the built-in Singapore profile and SG-only flags. Kept the Singapore group and custom profiles.

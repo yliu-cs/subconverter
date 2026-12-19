@@ -1,9 +1,10 @@
 # Project maintenance
 
-Run from the project root. The CLI lives in `src/subconverter/cli.py`. Keep `main.py` for compatibility. Read [preferences](docs/preferences.md), [routing](docs/routing.md) and [maintenance](docs/maintenance.md) before editing.
+Work from the repository root. Start in `src/subconverter/cli.py`. Keep `main.py` for compatibility. Read the [preferences](docs/preferences.md), [routing order](docs/routing.md) and [maintenance guide](docs/maintenance.md) before editing.
 
-- Keep private input in untracked `configs/local.yaml`. Show only redacted totals. Keep internal domains, credentials and subscriptions out of Git. Test with synthetic data in temporary directories.
-- Generate only `config/Clash.yaml`. Preserve AI Services, Singapore, exact direct routing, system DNS and health check order. The dedicated SG file is retired.
-- Edit YAML in `configs/` and regenerate files under `config/`. Compare proxy counts, group references, routing order and DNS. Preserve valid output and caches if a source fails.
-- Run `uv run python -m unittest discover -s tests -v` and validate existing profiles with `uv run subconverter validate`.
-- Review the staged files, run `git diff --cached --check` and `.githooks/pre-commit` and follow the README for hook setup. Keep docs and the changelog current.
+- Keep personal input in the untracked `config/local.yaml`. Report only redacted totals. Keep subscriptions, internal domains, credentials and private service links out of Git. Test with temporary directories and synthetic subscriptions.
+- Generate only `output/Clash.yaml` by default. Preserve exact direct routes, system DNS, independent AI routing and Singapore source order for AI Stable. Choose ordinary proxies by latency and tolerance.
+- Edit YAML in `config/` and use the generator. Check `rules diff` and `config/checks.yaml` before policy changes. Use `uv run subconverter rules update` for rules only. Fetch real subscriptions only to refresh nodes.
+- Check proxy counts, references, order and DNS before publishing. Preserve valid profiles and caches on failure. Avoid persistent backups. Start background services and refresh jobs only on request.
+- Run `uv run python -m unittest discover -s tests -v`. If a full profile exists, run `uv run subconverter validate`.
+- Inspect the staged file list, run `git diff --cached --check` and run `.githooks/pre-commit` before committing. Update the documentation and changelog for public changes.

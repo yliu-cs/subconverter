@@ -1,6 +1,5 @@
-"""Private staging and replacement for configs, one-step backups and cache."""
+"""Private staging and replacement for configs, rules and cache."""
 
-import hashlib
 import os
 import tempfile
 from contextlib import contextmanager
@@ -29,11 +28,6 @@ def stage(target, content):
         except BaseException:
             path.unlink(missing_ok=True)
             raise
-
-
-def backup_path(path):
-    key = hashlib.sha256(str(path.absolute()).encode()).hexdigest()[:12]
-    return Path("backups", f"{path.stem}-{key}.yaml")
 
 
 @contextmanager
@@ -66,18 +60,14 @@ def transaction():
                 path.unlink(missing_ok=True)
 
 
-def publish(outputs, cache=None, binary=None):
-    previous = {path: path.read_bytes() for path in outputs if path.is_file()}
-    changed = previous != outputs
+def publish(outputs, cache=None, binary=None, *, save_cache=True):
     with transaction() as add:
         for target, data in outputs.items():
-            if changed and target in previous:
-                add(backup_path(target), previous[target])
             temp = add(target, data)
             summary = validate(read_mapping(temp))
-            engine = check_mihomo(temp, binary=binary)
+            engine = check_mihomo(temp, binary=binary, cache=cache)
             report(summary, engine)
-        if cache:
+        if cache and save_cache:
             for path, data in cache.pending.items():
                 add(path, data)
 

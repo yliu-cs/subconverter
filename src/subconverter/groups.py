@@ -24,6 +24,13 @@ def group_policy():
                 cfg["lazy"],
                 cfg.get("region", False),
                 cfg.get("expand_regions", False),
+                members_from=cfg.get("members_from"),
+                preferred_group=cfg.get("preferred_group"),
+                checks={
+                    k: cfg[k]
+                    for k in ("timeout", "max-failed-times", "expected-status")
+                    if k in cfg
+                },
             )
         )
     return groups, policy["ad_group"]
@@ -81,6 +88,11 @@ def build_groups(groups, names):
         members[group.name] = selected
 
     regions = {group.name for group in groups if group.region}
+    for group in groups:
+        if group.members_from:
+            if group.members_from not in regions or group.region:
+                raise ConfigError("members_from must reference a separate region.")
+            members[group.name] = list(members[group.members_from])
     result = []
     for group in groups:
         selected = members[group.name]
@@ -90,8 +102,13 @@ def build_groups(groups, names):
             available = [ref for ref in selected if members[ref]]
             # An empty region normally offers DIRECT. Never inherit that fallback here.
             selected = available + [node for ref in available for node in members[ref]]
-            if not selected:
-                selected = ["REJECT"]
+            if group.preferred_group:
+                if group.preferred_group not in members:
+                    raise ConfigError("preferred_group must reference a defined group.")
+                if members[group.preferred_group]:
+                    selected.insert(0, group.preferred_group)
+        if not selected and (group.members_from or group.expand_regions):
+            selected = ["REJECT"]
         data = {
             "name": group.name,
             "type": group.gtype,
@@ -99,6 +116,7 @@ def build_groups(groups, names):
         }
         if group.gtype in ("url-test", "fallback", "load-balance"):
             data.update(url=group.url, interval=group.interval, lazy=group.lazy)
+            data.update(group.checks)
             if group.gtype == "url-test":
                 data["tolerance"] = group.tolerance
         elif group.gtype != "select":

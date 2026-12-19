@@ -12,7 +12,7 @@ def git(*args):
 
 
 def private_terms():
-    config = Path("configs/local.yaml")
+    config = Path("config/local.yaml")
     if not config.exists():
         return set()
 
@@ -50,7 +50,7 @@ def main():
     try:
         terms = private_terms()
     except Exception:
-        sys.exit("Cannot check private settings. Verify configs/local.yaml and run uv sync.")
+        sys.exit("Cannot check private settings. Verify config/local.yaml and run uv sync.")
     ignored = git("ls-files", "-ci", "--exclude-from=.gitignore", "-z").split(b"\0")
     if any(ignored):
         sys.exit("Refusing to commit an ignored file. Review git ls-files -ci --exclude-standard.")
@@ -59,7 +59,7 @@ def main():
         if not path:
             continue
         text = git("show", b":" + path).decode("utf-8", errors="ignore")
-        if path.startswith(b"configs/") and path.endswith(b".yaml"):
+        if path.startswith(b"config/") and path.endswith(b".yaml"):
             import yaml
 
             try:
@@ -71,7 +71,7 @@ def main():
                 ):
                     sys.exit("Refusing to commit private subscriptions or a generated config.")
             except yaml.YAMLError:
-                sys.exit("Invalid YAML in configs/.")
+                sys.exit("Invalid YAML in config/.")
         decoded = unquote(text)
         lower = decoded.lower()
         if CREDENTIAL.search(decoded) or any(term in lower for term in terms):

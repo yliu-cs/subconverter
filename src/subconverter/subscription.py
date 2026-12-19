@@ -10,11 +10,13 @@ from .protocols.encoding import decode_base64_text
 from .settings import ConfigError
 
 
-def fetch_text_with_headers(url: str, timeout: int = 30) -> tuple[str, dict[str, str]]:
+def fetch_text_with_headers(url: str, timeout: int = 30) -> tuple[object, dict[str, str]]:
     req = urllib.request.Request(url, headers={"User-Agent": "Clash.Meta"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = resp.read()
         headers = {k.lower(): v for k, v in resp.headers.items()}
+        if url.endswith(".mrs"):
+            return data, headers
         try:
             return data.decode("utf-8"), headers
         except UnicodeDecodeError:

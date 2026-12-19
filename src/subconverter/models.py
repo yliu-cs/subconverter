@@ -26,6 +26,9 @@ class ProxyGroup:
     lazy: bool = False
     region: bool = False
     expand_regions: bool = False
+    members_from: Optional[str] = None
+    preferred_group: Optional[str] = None
+    checks: dict = field(default_factory=dict)
 
 
 @dataclass

@@ -26,9 +26,9 @@ def read_mapping(path: Path) -> dict:
 
 def public(name: str) -> dict:
     try:
-        return read_mapping(Path("configs", name + ".yaml"))
+        return read_mapping(Path("config", name + ".yaml"))
     except ConfigError as exc:
-        raise ConfigError(f"configs/{name}.yaml - {exc}") from None
+        raise ConfigError(f"config/{name}.yaml - {exc}") from None
 
 
 def strings(values) -> list[str]:
@@ -69,7 +69,7 @@ def sources(items) -> list[Source]:
 
 
 def load_settings(path: Optional[str] = None) -> LocalSettings:
-    source = Path(path or "configs/local.yaml")
+    source = Path(path or "config/local.yaml")
     if path is None and not source.exists():
         return LocalSettings()
     data = read_mapping(source)
@@ -85,11 +85,11 @@ def load_settings(path: Optional[str] = None) -> LocalSettings:
 def load_profiles() -> dict:
     profiles = {}
     outputs = set()
-    for path in sorted(Path("configs/profiles").glob("*.yaml")):
+    for path in [Path("config/full.yaml"), *sorted(Path("config/profiles").glob("*.yaml"))]:
         try:
             profile = Profile(**read_mapping(path))
         except TypeError:
-            raise ConfigError("Invalid profile fields. Check configs/profiles/.") from None
+            raise ConfigError("Invalid profile fields. Check config/profiles/.") from None
         if (
             not isinstance(profile.output, str)
             or Path(profile.output).name != profile.output
@@ -101,7 +101,9 @@ def load_profiles() -> dict:
         ):
             raise ConfigError("Duplicate output, invalid YAML filename or invalid profile field type.")
         outputs.add(profile.output.casefold())
+        if path.stem in profiles:
+            raise ConfigError("Duplicate profile name.")
         profiles[path.stem] = profile
     if "full" not in profiles or profiles["full"].region is not None:
-        raise ConfigError("Run from the project root with configs/profiles/full.yaml.")
+        raise ConfigError("Run from the project root with a full profile in config/full.yaml.")
     return profiles

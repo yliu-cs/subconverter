@@ -9,12 +9,14 @@ from pathlib import Path
 import yaml
 
 from .cache import ResponseCache
-from .generator import build_clash_config, render
+from .generator import build_clash_config, is_display, render
 from .groups import group_policy
-from .rules import public_rules
+from .protocols import clash_dict_to_node
+from .rules import build_rules, public_rules
 from .rules.acl import parse_acl4ssr_ini
+from .rules.audit import compare, from_output, match, regression, statistics
 from .settings import ConfigError, load_profiles, load_settings, public, read_mapping, sources
-from .storage import backup_path, encode, publish, report
+from .storage import encode, publish, report
 from .subscription import (
     collect,
     fetch_text_with_headers,
@@ -57,19 +59,32 @@ def parser_for(legacy):
     check.add_argument("--mihomo")
     status = sub.add_parser("status", help="Check profiles, subscriptions and caches offline")
     status.add_argument("--local-config")
-    rollback = sub.add_parser("rollback", help="Restore the previous backup for one or more profiles")
-    rollback.add_argument("profile", nargs="?")
-    rollback.add_argument("--mihomo")
+    rule_parser = sub.add_parser("rules", help="Inspect, compare or update rules without fetching private subscriptions")
+    rule_parser.add_argument("action", choices=["check", "diff", "update"])
+    rule_parser.add_argument("--offline", action="store_true")
+    rule_parser.add_argument("--mihomo")
+    rule_parser.add_argument(
+        "--history", action="store_true", help="Look up the latest upstream commit date for each public GitHub file"
+    )
+    rule_parser.add_argument("-o", "--output", help="Preview path for rules update only")
+    route = sub.add_parser("route", help="Check a domain or IP against the local rule snapshot")
+    route.add_argument("address")
+    route.add_argument("--mihomo")
+    serve = sub.add_parser("serve", help="Serve a private subscription on the loopback interface")
+    serve.add_argument("--port", type=int, default=17890)
+    serve.add_argument(
+        "--refresh-hours", type=int, default=0, help="Refresh nodes and rules periodically (off by default)"
+    )
     return parser
 
 
 def destination(name):
     path = Path(name)
     if not os.path.dirname(name):
-        path = Path("config") / path
+        path = Path("output") / path
     if path.suffix.lower() not in (".yaml", ".yml"):
         raise ConfigError("Use a .yaml or .yml output path.")
-    if path.resolve().is_relative_to(Path("configs").resolve()):
+    if path.resolve().is_relative_to(Path("config").resolve()):
         raise ConfigError("Keep output files outside the configuration directory.")
     return path
 
@@ -95,9 +110,11 @@ def status(profiles, settings):
     for name, profile in profiles.items():
         path = destination(profile.output)
         if path.exists():
-            nodes, groups, n_rules = validate(read_mapping(path))
-            backup = "backup available" if backup_path(path).exists() else "no backup"
-            print(f"{name} | {nodes} proxies | {groups} groups | {n_rules} rules | {backup}")
+            config = read_mapping(path)
+            nodes, groups, n_rules = validate(config)
+            print(
+                f"{name} | {nodes} proxies | {groups} groups | {n_rules} rules | {len(config.get('rule-providers', {}))} remote rule sets"
+            )
         else:
             print(f"{name} | not generated")
 
@@ -105,12 +122,12 @@ def status(profiles, settings):
 def build(args, fetch):
     settings = load_settings(args.local_config)
     entries = sources(args.url) if args.url else settings.subscriptions
-    if not entries:
-        raise ConfigError("Set subscriptions in configs/local.yaml or pass -u.")
+    if not entries and args.command != "rules":
+        raise ConfigError("Set subscriptions in config/local.yaml or pass -u.")
     if args.no_rules and args.rules:
         raise ConfigError("Choose either --no-rules or -r.")
     if args.rules == "rules.ini" and not Path(args.rules).exists():
-        print("Built-in rules moved to configs/. Using YAML policies.")
+        print("Built-in rules moved to config/. Using YAML policies.")
         args.rules = None
     use_public = not args.no_rules and not args.rules
     if args.no_rules:
@@ -118,11 +135,31 @@ def build(args, fetch):
     elif args.rules:
         rules, groups = parse_acl4ssr_ini(args.rules)
     else:
-        rules, groups = public_rules(), group_policy()[0]
+        rules, groups = public_rules(args.mihomo), group_policy()[0]
     filters = public("nodes")
-    cache = ResponseCache(fetch, offline=args.offline)
-    nodes, infos = collect(entries, cache)
-    display, header = traffic_summary(infos)
+    cache = ResponseCache(fetch, offline=args.offline, binary=args.mihomo)
+    if args.command == "rules":
+        path = destination(load_profiles()["full"].output)
+        if not path.is_file():
+            raise ConfigError("No previous output found. Run update first.")
+        previous = read_mapping(path)
+        validate(previous)
+        nodes = []
+        for item in previous["proxies"]:
+            node = clash_dict_to_node(item)
+            if not node:
+                raise ConfigError("An existing proxy is invalid. Update cancelled.")
+            node.display_only = is_display(item)
+            nodes.append(node)
+        display = []
+        header = [
+            line
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.startswith("# Subscription") and "://" not in line
+        ]
+    else:
+        nodes, infos = collect(entries, cache)
+        display, header = traffic_summary(infos)
     base = build_clash_config(
         display + nodes,
         rules,
@@ -134,6 +171,8 @@ def build(args, fetch):
         use_public=use_public,
         deduplicate=filters["deduplicate"],
     )
+    if use_public:
+        regression(base["rules"], cache.entries, settings)
     return base, header, cache
 
 
@@ -172,7 +211,12 @@ def generate(args, profiles, selected, fetch):
         if profile.show_traffic:
             lines.extend(header)
         outputs[target] = encode(config, lines)
-    publish(outputs, cache, args.mihomo)
+    preview = bool(
+        output
+        and destination(output).resolve()
+        != destination(next(iter(selected.values())).output).resolve()
+    )
+    publish(outputs, cache, args.mihomo, save_cache=not preview)
     print("Wrote " + ", ".join(selected))
 
 
@@ -181,7 +225,7 @@ def writer_lock():
     # macOS and Linux release this advisory lock automatically on process exit.
     import fcntl
 
-    folder = Path("cache")
+    folder = Path(".cache")
     folder.mkdir(mode=0o700, exist_ok=True)
     with (folder / ".lock").open("a") as file:
         try:
@@ -194,6 +238,38 @@ def writer_lock():
 def run(args, fetch):
     profiles = load_profiles()
     name = getattr(args, "profile", None)
+    if args.command == "serve":
+        from .server import serve
+
+        return serve(destination(profiles["full"].output), args.port, args.refresh_hours)
+    if args.command == "route":
+        doc = read_mapping(destination(profiles["full"].output))
+        entries = from_output(doc, args.mihomo)
+        target, i, source, kind = match(args.address, doc["rules"], entries)
+        allowed = {g.name for g in group_policy()[0]} | {"DIRECT", "REJECT"}
+        public_target = target if target in allowed else "Private policy"
+        print(f"Static match: {public_target} | rule {i} | {source} | {kind}")
+        print("This checks explicit domains, IPs and cached rules. The client resolves GeoSite, GeoIP, processes and dynamic DNS.")
+        return
+    if args.command == "rules":
+        if args.history and (args.offline or args.action == "update"):
+            raise ConfigError("--history requires an online check or comparison.")
+        if args.action != "update":
+            if args.output:
+                raise ConfigError("Only rules update accepts -o.")
+            cache = ResponseCache(fetch, offline=args.offline, binary=args.mihomo)
+            sources_list = public_rules(args.mihomo)
+            settings = load_settings()
+            rules = build_rules(settings, sources_list, group_policy()[0], cache, use_public=True)
+            statistics(sources_list, cache, rules, history=args.history)
+            if args.action == "diff":
+                compare(read_mapping(destination(profiles["full"].output)), rules, cache)
+            regression(rules, cache.entries, settings)
+            return
+        args.profile = "full"
+        args.rules = args.exclude = args.include = args.local_config = args.url = None
+        args.no_rules = False
+        name = args.profile
     if args.command == "status":
         return status(profiles, load_settings(args.local_config))
     if name and name not in profiles:
@@ -209,18 +285,7 @@ def run(args, fetch):
             report(validate(read_mapping(path)), check_mihomo(path, binary=args.mihomo))
         return
     with writer_lock():
-        if args.command == "rollback":
-            outputs = {}
-            for profile in selected.values():
-                path = destination(profile.output)
-                previous = backup_path(path)
-                if not previous.is_file():
-                    raise ConfigError("Missing backup. No changes made. Choose a profile that has a backup.")
-                outputs[path] = previous.read_bytes()
-            publish(outputs, binary=args.mihomo)
-            print("Restored " + ", ".join(selected))
-        else:
-            generate(args, profiles, selected, fetch)
+        generate(args, profiles, selected, fetch)
 
 
 def main(argv=None, *, legacy=False, fetch=None):

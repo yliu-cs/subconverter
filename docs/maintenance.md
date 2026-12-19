@@ -1,30 +1,45 @@
-# Maintenance and recovery
+# Maintenance
 
-## Before changing a profile
+## Updating only the rules
 
-Run `uv run subconverter status` to review local proxy, group and rule counts and cache health. Traffic figures reflect the last successful fetch.
+```sh
+uv run subconverter status
+uv run subconverter rules check --history
+uv run subconverter rules diff
+uv run subconverter rules update -o preview.yaml
+uv run subconverter rules update
+uv run subconverter validate
+uv run subconverter route chatgpt.com
+```
 
-- Run `uv run subconverter update` to refresh all profiles.
-- Use `uv run subconverter generate --offline` after a policy edit. New or changed sources require a successful online fetch first. Offline mode never falls back to the network.
-- Preview AI changes with `uv run subconverter generate full --offline -o preview.yaml`. Run `uv run subconverter validate config/preview.yaml`, then check AI candidate order and precedence over media rules.
+`check` and `diff` leave output and cache untouched. Check reports rule counts, duplicates, conflicts and fetch times. Add `--history` for public GitHub commit dates using gh when available. Unavailable dates appear as unknown. Use `--offline` for cached data only.
+
+`rules update` recovers proxies from the current profile and reapplies filters, groups and DNS without contacting subscription providers. A full update can restore filtered proxies. A preview validates the output without replacing the published cache. After an initial `update`, use `uv run subconverter generate --offline` to rebuild from saved responses.
+
+## Local subscription service
+
+```sh
+uv run subconverter serve --refresh-hours 12
+```
+
+Copy the link with `pbcopy < .cache/subscription.url` from a second terminal on macOS. Only requests with the random key can reach the profile. Change the loopback port with `--port`. To rotate the key, stop the server, remove the link file, restart and update the client.
+
+`serve` only serves files by default. A configured refresh runs after one interval and preserves earlier output on failure. Set the client interval separately. Press Ctrl+C to stop.
 
 ## Validation and recovery
 
-Structural validation detects duplicate names, empty lists, invalid ports, missing credentials, broken references, cycles and misplaced final rules. Mihomo runs when available.
+Structural checks cover duplicate names, ports, authentication, references, cycles, health checks, providers and MATCH. Mihomo validation uses a temporary directory with the same rule snapshots. Lookup checks `--mihomo`, `MIHOMO_BIN` and PATH. If unavailable, only structural checks run. Geodata lookup checks `MIHOMO_HOME`, `.cache/geodata/`, user Mihomo directories and the Mac FlClash directory.
 
-Geodata lookup checks `MIHOMO_HOME`, `cache/geodata/`, user Mihomo directories and Mac FlClash data. Supply local databases as needed. Raw engine output is suppressed to protect credentials.
-
-Each output keeps one previous copy under `backups/` after replacement. Use `uv run subconverter rollback full` or omit the name to restore all profiles. Restoration validates first and can be reversed. Caches, policies and the retired SG profile are unaffected.
+All outputs and caches are staged before publication. On a recoverable write error, earlier replacements are restored in reverse order. Validate after unexpected termination. Keep generated files and caches private.
 
 ## Development checks
 
 ```sh
 uv sync --locked
 uv run python -m unittest discover -s tests -v
-uv run subconverter validate
 git diff --cached --stat
 git diff --cached --check
 .githooks/pre-commit
 ```
 
-Skip current profile validation in a fresh clone. Use temporary fixtures for tests. Keep subscriptions, keys, caches, backups and internal documentation out of Git. Review staged files even with hooks installed.
+Use synthetic subscriptions, temporary directories and loopback addresses in tests. Inspect staged changes and keep `config/local.yaml`, `output/`, `.cache/` and private documentation out of commits.

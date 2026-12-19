@@ -1,4 +1,4 @@
-# Copy to configs/local.yaml and edit locally. Use -u to override sources temporarily.
+# Copy to config/local.yaml and edit locally. Use -u to override sources temporarily.
 subscriptions: []
 
 # Route exact domains directly using system DNS. Bypass fake IP and sniffing.

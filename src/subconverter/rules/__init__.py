@@ -2,8 +2,9 @@
 
 import re
 
-from ..models import RuleSet
 from ..settings import ConfigError, public, strings
+from .providers import inspect_sources
+from .providers import public_rules as public_rules
 
 MODIFIERS = {"no-resolve", "force-remote-dns"}
 
@@ -20,15 +21,6 @@ def split_rule(rule):
     if not body or not last or (body != "MATCH" and "," not in body):
         raise ConfigError("A routing rule is missing a condition or policy.")
     return body, last.strip(), suffix
-
-
-def public_rules():
-    data = public("rules")
-    if not isinstance(data["sources"], list) or any(
-        not item["url"].startswith(("https://", "http://")) for item in data["sources"]
-    ):
-        raise ConfigError("Public rule sources require HTTP or HTTPS URLs.")
-    return [RuleSet(item["target"], url=item["url"]) for item in data["sources"]]
 
 
 def expand(text, target):
@@ -73,7 +65,16 @@ def build_rules(settings, rulesets, groups, cache, *, use_public=False):
     if groups:
         rules.extend(settings.rules)
     if use_public:
+        rules.extend(strings(public("rules").get("private", [])))
         rules.extend(strings(public("custom")["rules"]))
+        entries = inspect_sources(rulesets, cache)
+        for source in rulesets:
+            if source.inline:
+                rules.extend(expand("\n".join(entries[source.id]), source.target))
+            else:
+                rules.append(source.reference())
+        rules.extend(strings(public("rules")["final"]))
+        return ordered_unique(rules)
     for i, source in enumerate(rulesets, 1):
         if source.url:
             raw, _ = cache.read(source.url, "rules", i)
@@ -89,8 +90,6 @@ def build_rules(settings, rulesets, groups, cache, *, use_public=False):
                 rules.extend(expand(value, source.name))
                 if value.startswith("GEOIP,") and not value.endswith(",no-resolve"):
                     rules[-1] += ",no-resolve"
-    if use_public:
-        rules.extend(strings(public("rules")["final"]))
-    elif not rulesets:
+    if not rulesets:
         rules.append("MATCH," + (groups[0].name if groups else "Proxy"))
     return ordered_unique(rules)

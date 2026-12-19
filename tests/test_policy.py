@@ -27,8 +27,8 @@ class PolicyTests(unittest.TestCase):
         sg = next(g for g in groups if "Singapore" in g.name)
         (resolved,) = build_groups([sg], ["SG-01", "SG2", "OSG", "SGTest", "Singapore"])
         self.assertEqual(resolved["proxies"], ["SG-01", "SG2", "Singapore"])
-        self.assertEqual(resolved["type"], "fallback")
-        self.assertFalse(resolved["lazy"])
+        self.assertEqual(resolved["type"], "url-test")
+        self.assertTrue(resolved["lazy"])
 
     def test_ai_excludes_empty_groups_and_never_defaults_to_direct(self):
         policy, _ = group_policy()
@@ -37,6 +37,7 @@ class PolicyTests(unittest.TestCase):
             (
                 ["JP 1", "SG 1", "US 1"],
                 [
+                    "AI Stable",
                     "Singapore",
                     "Japan",
                     "United States",

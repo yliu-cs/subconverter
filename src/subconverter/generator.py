@@ -36,6 +36,8 @@ def build_clash_config(
     result["proxies"] = proxies
     result["proxy-groups"] = build_groups(groups, names)
     result["rules"] = build_rules(settings, rulesets, groups, cache, use_public=use_public)
+    if use_public:
+        result["rule-providers"] = {s.id: s.definition() for s in rulesets if not s.inline}
     return result
 
 
@@ -62,6 +64,7 @@ def render(base, profile: Profile):
         if not selected:
             raise ConfigError("No proxies available in this region. Previous file retained.")
         removed.update(regions - {profile.region})
+        removed.update(g.name for g in configured if g.members_from in removed)
     if not profile.ads:
         removed.add(ad_group)
 
@@ -76,7 +79,13 @@ def render(base, profile: Profile):
     for group in groups:
         if group["name"] not in removed:
             refs = [ref for ref in group["proxies"] if ref not in excluded]
-            kept.append({**group, "proxies": refs or ["DIRECT"]})
+            fallback = (
+                "REJECT"
+                if group["name"]
+                in {g.name for g in configured if g.members_from or g.expand_regions}
+                else "DIRECT"
+            )
+            kept.append({**group, "proxies": refs or [fallback]})
     result["proxy-groups"] = kept
     rules = []
     for rule in base["rules"]:
@@ -87,4 +96,7 @@ def render(base, profile: Profile):
             target = profile.region
         rules.append(f"{match},{target}{flags}")
     result["rules"] = rules
+    if "rule-providers" in base:
+        used = {r.split(",")[1] for r in rules if r.startswith("RULE-SET,")}
+        result["rule-providers"] = {k: v for k, v in base["rule-providers"].items() if k in used}
     return result

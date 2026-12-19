@@ -29,7 +29,7 @@ class PrivateSettingsTests(Workspace):
         ]
 
     def test_example_has_no_private_values(self):
-        self.assertEqual(load_settings("configs/local.example.yaml"), LocalSettings())
+        self.assertEqual(load_settings("config/local.example.yaml"), LocalSettings())
 
     def test_invalid_yaml_does_not_echo_input(self):
         self.private.write_text("subscriptions: [" + self.url)
