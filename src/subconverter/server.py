@@ -17,14 +17,8 @@ URL_FILE = Path(".cache/subscription.url")
 PULL_FILE = Path(".cache/subscription.last")
 
 
-def make_server(output, port):
-    if not 0 <= port <= 65535 or output.is_symlink():
-        raise ConfigError("Invalid listening port or output path.")
-    validate(read_mapping(output))
-    old = URL_FILE.read_text().strip() if URL_FILE.is_file() and not URL_FILE.is_symlink() else ""
-    found = re.fullmatch(r"http://127\.0\.0\.1:\d+/sub/([A-Za-z0-9_-]{43})", old)
-    secret = found.group(1) if found else secrets.token_urlsafe(32)
-    endpoint = "/sub/" + secret
+def subscription_handler(endpoint, read_content, *, active=lambda: True, on_get=None):
+    """Serve exactly one authenticated resource without logging its URL."""
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -38,17 +32,21 @@ def make_server(output, port):
             self.do_GET()
 
         def do_GET(self):
-            if self.headers.get("Host") != host or not secrets.compare_digest(
-                self.path.encode(), endpoint.encode()
+            address, port = self.server.server_address[:2]
+            if (
+                self.headers.get_all("Host") != [f"{address}:{port}"]
+                or not secrets.compare_digest(self.path.encode(), endpoint.encode())
+                or not active()
             ):
                 self.send_error(404)
                 return
             try:
-                if output.is_symlink():
-                    raise OSError
-                content = output.read_bytes()
-            except OSError:
+                content = read_content()
+            except (OSError, ConfigError):
                 self.send_error(503)
+                return
+            if not active():
+                self.send_error(404)
                 return
             self.send_response(200)
             self.send_header("Content-Type", "application/yaml; charset=utf-8")
@@ -59,14 +57,36 @@ def make_server(output, port):
             self.end_headers()
             if self.command == "GET":
                 self.wfile.write(content)
-                # Only record a completed download. Health probes use HEAD.
-                try:
-                    with transaction() as add:
-                        add(PULL_FILE, hashlib.sha256(endpoint.encode()).hexdigest().encode())
-                except (OSError, ConfigError):
-                    pass
+                if on_get:
+                    on_get()
 
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    return Handler
+
+
+def make_server(output, port):
+    if not 0 <= port <= 65535 or output.is_symlink():
+        raise ConfigError("Invalid listening port or output path.")
+    validate(read_mapping(output))
+    old = URL_FILE.read_text().strip() if URL_FILE.is_file() and not URL_FILE.is_symlink() else ""
+    found = re.fullmatch(r"http://127\.0\.0\.1:\d+/sub/([A-Za-z0-9_-]{43})", old)
+    secret = found.group(1) if found else secrets.token_urlsafe(32)
+    endpoint = "/sub/" + secret
+
+    def current_output():
+        if output.is_symlink():
+            raise OSError
+        return output.read_bytes()
+
+    def record_get():
+        # Only record a completed download. Health probes use HEAD.
+        try:
+            with transaction() as add:
+                add(PULL_FILE, hashlib.sha256(endpoint.encode()).hexdigest().encode())
+        except (OSError, ConfigError):
+            pass
+
+    handler = subscription_handler(endpoint, current_output, on_get=record_get)
+    server = ThreadingHTTPServer(("127.0.0.1", port), handler)
     host = f"127.0.0.1:{server.server_port}"
     try:
         with transaction() as add:

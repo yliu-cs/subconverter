@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Added LAN QR subscriptions for Android FlClash. Share for ten minutes by default, redisplay the code or reuse a separate phone key.
+- Added a macOS shortcut to serve a validated full profile to the local subnet independently of Mac subscription refreshes.
+
 ## 0.5.1
 
 - Replaced probes that returned 403. Kept the HTTPS 204 requirement and set the failure threshold to two.

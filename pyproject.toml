@@ -1,11 +1,13 @@
 [project]
 name = "subconverter"
-version = "0.5.1"
+version = "0.6.0"
 description = "Aggregate proxy subscriptions and generate Mihomo and Concord configurations"
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
+    "ifaddr>=0.2,<1",
     "pyyaml>=6.0.3",
+    "segno>=1.6.1,<2",
 ]
 
 [project.scripts]

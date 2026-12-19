@@ -32,6 +32,24 @@ Publishing a full profile syncs its policy and output. Previews stay in the work
 
 Run `uv run subconverter flclash status` to check the login item and served digest. A download does not prove the profile is selected. Run `uv run subconverter flclash disconnect` to remove the job and runtime copy while retaining the client and project files.
 
+## LAN sharing
+
+Use an interactive terminal on trusted Wi-Fi and the QR scanner inside FlClash. The Mac loopback URL works only on the Mac.
+
+| Action | Command |
+|---|---|
+| Issue a temporary code | `uv run subconverter share` |
+| Pair once or reuse the phone key | `uv run subconverter share --reuse` |
+| Show the current QR code in another terminal without extending the session | `uv run subconverter share --qr` |
+| Share for three minutes | `uv run subconverter share --ttl 180` |
+| Choose the local interface and port | `uv run subconverter share --reuse --host <private-ipv4> --port 17892` |
+
+- Update the profile before sharing. Each session serves a fixed, validated snapshot of the full output. Concord also checks Android compatibility with `--android`. Restart sharing after rebuilding.
+- Port 17891 is the default. Sessions last 1 to 3600 seconds. Use a private Wi-Fi or Ethernet IPv4 address on the phone's subnet. Never forward the port to the internet. This service runs independently of the Mac loopback service and FlClash LAN proxy settings.
+- The launcher runs `share --reuse`. The first session saves a random key in `.cache/share.key` with mode 0600. Start each session manually. Remove the key after stopping to rotate it and scan again. Changes to the Mac address or port also require a new scan. A DHCP reservation helps keep the address stable.
+- QR codes contain credentials. Use a private screen, protect terminal history and avoid public networks. HTTP is unencrypted. Consider disabling automatic refresh for this phone subscription.
+- Check the subnet, guest isolation and local network and incoming connection permissions for Python and the terminal. Keep the system firewall enabled.
+
 ## Foreground subscription server
 
 ```sh

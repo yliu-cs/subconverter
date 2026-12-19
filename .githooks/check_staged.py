@@ -38,6 +38,7 @@ def private_terms():
 CREDENTIAL = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----"
     r"|(?:github_pat_|gh[pousr]_)[a-zA-Z0-9_]{20,}"
+    r"|https?://[^/\s]+/sub/[a-zA-Z0-9_-]{32,}"
     r"|(?:ss|ssr|vmess|vless|trojan|hy2|hysteria2|anytls)://[a-z0-9_%-]{5,}"
     r"|https?://[^/\s]+:[^/\s]+@"
     r"|[?&](?:token\d*|access_token|api[_-]?key|secret|key|password)=[^&\s]{5,}"

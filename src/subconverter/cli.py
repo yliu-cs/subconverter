@@ -88,6 +88,15 @@ def parser_for(legacy):
         "--refresh-hours", type=int, default=12, help="Hours between public rule refreshes (0 serves the existing file only)"
     )
     flclash.add_argument("--reimport", action="store_true", help="Reopen the FlClash import prompt")
+    share = sub.add_parser("share", help="Share a temporary LAN subscription using a terminal QR code")
+    share.add_argument("--host", help="Private IPv4 address of the local Wi-Fi or Ethernet interface")
+    share.add_argument("--port", type=int, default=17891, help="Sharing port (default 17891)")
+    share.add_argument("--ttl", type=int, default=600, help="Lifetime in seconds (default 600, maximum 3600)")
+    mode = share.add_mutually_exclusive_group()
+    mode.add_argument("--qr", action="store_true", help="Display the current QR code without extending its lifetime")
+    mode.add_argument(
+        "--reuse", action="store_true", help="Reuse a phone key across active sharing sessions"
+    )
     serve = sub.add_parser("serve", help="Serve a private subscription on the loopback interface")
     serve.add_argument("--port", type=int, default=17890)
     serve.add_argument(
@@ -280,6 +289,17 @@ def validate_file(path, args):
 def run(args, fetch):
     profiles = load_profiles()
     name = getattr(args, "profile", None)
+    if args.command == "share":
+        from .share import share
+
+        return share(
+            destination(profiles["full"].output),
+            args.host,
+            args.port,
+            args.ttl,
+            qr_only=args.qr,
+            reuse=args.reuse,
+        )
     if args.command == "flclash":
         from .flclash import manage
 

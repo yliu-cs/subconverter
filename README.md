@@ -2,6 +2,17 @@
 
 Merge subscriptions into a single Mihomo or Concord profile at `output/Clash.yaml`. Smart or latency tests select general routes. AI traffic uses ordered fallback.
 
+## Android QR subscription
+
+1. Connect your phone and Mac to the same trusted Wi-Fi network. Generate a full profile first.
+2. Open [Phone Subscription.command](./Phone%20Subscription.command) on the Mac or run `uv run subconverter share --reuse` at the project root. Keep the terminal open.
+3. In Android FlClash, choose Profiles > + > QR code, scan the code and select SubConverter. Use FlClash 0.9.6 or a compatible build for Smart groups.
+4. **For later updates**, rebuild the profile and reopen the launcher. Refresh the saved subscription on the phone if the Mac address and port have stayed the same.
+
+Sharing stops after ten minutes or when you press Ctrl+C. For a fresh key each time, run `uv run subconverter share`. Run `uv run subconverter share --qr` in another terminal to show the active code again. Neither command fetches subscriptions.
+
+Only the local subnet can connect. HTTP transfers the secret link and profile in cleartext. Avoid public Wi-Fi and screenshots. The downloaded profile remains usable after sharing ends. Start another session to refresh it. See [LAN sharing](docs/maintenance.md#lan-sharing).
+
 ## Getting started
 
 Run commands from the project root on macOS or Linux with Python 3.9+, uv and `flock`. Install Mihomo on PATH or set `MIHOMO_BIN` for native validation.

@@ -1,6 +1,6 @@
 # Architecture and data flow
 
-Run from the project root. The Python package lives in `src/subconverter/`. Edit workspace policies directly. PyYAML reads configuration.
+Run from the project root. Python code lives in `src/subconverter/` and editable policies live in the workspace. PyYAML handles configurations. LAN sharing loads ifaddr for interface discovery and Segno for offline QR generation.
 
 | Module | Responsibility |
 |---|---|
@@ -13,7 +13,8 @@ Run from the project root. The Python package lives in `src/subconverter/`. Edit
 | `engines.py` | Detect FlClash versions and adapt Smart and GeoIP settings |
 | `validator.py` | Check references and routing and process native engine reports |
 | `cache.py`, `storage.py` | Stage responses, replace files atomically and recover from write errors |
-| `server.py` | Optional authenticated loopback subscription and public rule refresh |
+| `server.py` | Authenticate HTTP requests, serve on loopback and refresh public rules |
+| `share.py` | Share a short-lived phone subscription with its own key, subnet checks and QR code |
 | `flclash.py`, `macos_runtime.py` | Install the login service, deploy the runtime, verify the endpoint and request import |
 
 ## An update from start to finish
@@ -25,3 +26,8 @@ Run from the project root. The Python package lives in `src/subconverter/`. Edit
 5. Stage private files on the destination filesystem. Parse and validate each one before replacing outputs and publishing caches. Restore previous values in reverse order on write errors.
 
 Each file in `output/` is replaced atomically. A power failure can interrupt a multi-file update. Validate after a forced exit. Protect unencrypted caches and profiles like credentials.
+
+
+## Sharing boundaries
+
+The Mac service uses loopback. The phone service shares only the HTTP handler. It runs in the foreground without changing launchd. It validates a full profile before binding and serves an immutable snapshot to GET or HEAD requests with the correct Host and key. A private session file allows QR redisplay. A lock prevents concurrent sessions. The service stops on expiry or address changes. Temporary keys expire with the session.

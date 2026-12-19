@@ -194,13 +194,13 @@ def check_mihomo(path: Path, *, binary=None, cache=None):
         return True
 
 
-def check_concord(path: Path, *, binary=None):
+def check_concord(path: Path, *, binary=None, android=False):
     """Concord can return success after dropping nodes. Treat warnings as a failed build."""
     executable = concord_binary(binary)
     try:
         with tempfile.TemporaryDirectory() as tmp:
             result = subprocess.run(
-                [executable, "-t", "-c", str(path.resolve())],
+                [executable, "-t", "-c", str(path.resolve())] + (["--android"] if android else []),
                 cwd=tmp,
                 env={**os.environ, "HOME": tmp},
                 capture_output=True,
