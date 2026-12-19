@@ -1,6 +1,7 @@
 """Optional loopback subscription endpoint. Never log request paths or secrets."""
 
 import hashlib
+import os
 import re
 import secrets
 import subprocess
@@ -97,6 +98,24 @@ def make_server(output, port):
     return server
 
 
+def scheduled_usage():
+    if os.environ.get("SUBCONVERTER_AGENT") != "1":
+        return
+    from .usage.data import directory
+
+    if not (directory() / "enabled.json").is_file():
+        return
+    try:
+        run = subprocess.run(
+            [sys.executable, "-m", "subconverter", "usage", "tick"], check=False, timeout=900
+        )
+        if run.returncode == 0:
+            return
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    print("Scheduled analysis failed. The service will retry next cycle.", file=sys.stderr, flush=True)
+
+
 def periodic_refresh(stop, hours):
     while not stop.wait(hours * 3600):
         try:
@@ -107,6 +126,8 @@ def periodic_refresh(stop, hours):
                 continue
         except OSError:
             pass
+        finally:
+            scheduled_usage()
         print("Public rule update failed. Serving the last valid profile.", file=sys.stderr, flush=True)
 
 

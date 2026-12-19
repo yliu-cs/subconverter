@@ -73,6 +73,15 @@ def main():
                     sys.exit("Refusing to commit private subscriptions or a generated config.")
             except yaml.YAMLError:
                 sys.exit("Invalid YAML in config/.")
+        if text.startswith("SQLite format 3\0") or (
+            not path.endswith(b".py")
+            and (
+                "subconverter-daily-v1" in text
+                or re.search(r'\{\s*"H[0-9]+"\s*:\s*"[^"]+\.[^"]+"', text)
+                or re.search(r"\[(?:TCP|UDP)\] .+ --> \S+ .*(?:using |error:)", text)
+            )
+        ):
+            sys.exit("Refusing to commit a device usage export.")
         decoded = unquote(text)
         lower = decoded.lower()
         if CREDENTIAL.search(decoded) or any(term in lower for term in terms):

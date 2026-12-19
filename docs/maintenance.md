@@ -32,6 +32,10 @@ Publishing a full profile syncs its policy and output. Previews stay in the work
 
 Run `uv run subconverter flclash status` to check the login item and served digest. A download does not prove the profile is selected. Run `uv run subconverter flclash disconnect` to remove the job and runtime copy while retaining the client and project files.
 
+## Optional usage analysis
+
+[Scheduled statistics and Codex analysis](usage.md) are off by default. Once enabled, the service checks for due work after every public rule refresh attempt. Use `uv run subconverter usage disable` before moving or removing the service. Stop device recorders separately.
+
 ## LAN sharing
 
 Use an interactive terminal on trusted Wi-Fi and the QR scanner inside FlClash. The Mac loopback URL works only on the Mac.

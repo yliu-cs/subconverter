@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
+- Added opt-in Mac and Android statistics with daily aggregation and deduplicated imports.
+- Added periodic assessments with optional Codex CLI analysis of anonymized statistics. Failed assessments preserve the last result. Suggestions never change published rules.
+- Added an offline demo and commit checks for usage exports.
 - Replaced the phone sharing script with a macOS launcher that opens Ghostty directly.
 
 ## 0.6.0

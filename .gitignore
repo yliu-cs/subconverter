@@ -48,3 +48,14 @@ wheels/
 .DS_Store
 .pytest_cache/
 .ruff_cache/
+
+# Device-local traffic summaries and private analysis
+*.sqlite
+*.sqlite-*
+/usage/
+/inbox/
+android.json
+mac.json
+private-index.json
+result.json
+FlClash_*.txt

@@ -78,6 +78,12 @@ uv run subconverter serve --refresh-hours 12
 
 The service listens on loopback. On macOS, copy the link from another terminal with `pbcopy < .cache/subscription.url`. Keep it private. The imported profile still works while the server is stopped. Restart the service for updates. See [maintenance](docs/maintenance.md).
 
+## Periodic routing assessments
+
+Off by default. Try `uv run subconverter usage demo` with simulated data. Once enabled, the Mac aggregates daily statistics and assesses the last seven days by default. With `--codex`, Codex CLI receives temporary case IDs and anonymized statistics. Assessments never modify routing.
+
+Run a recorder on each device for connection counts. FlClash's traffic totals report bytes only. See [device statistics](docs/usage.md).
+
 ## Commands
 
 | Command after `uv run subconverter` | Purpose |
@@ -91,6 +97,7 @@ The service listens on loopback. On macOS, copy the link from another terminal w
 | `generate full --offline` | Rebuild the full profile from cached responses |
 | `validate [profile or file]` | Check structure and run the target validator |
 | `status` | Inspect proxies, caches, traffic and output offline |
+| `usage status` | Check scheduling and the latest assessment |
 
 The legacy `uv run python main.py` entry point still builds full. An external `-r` file or `--no-rules` replaces the default public routing and groups.
 

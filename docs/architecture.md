@@ -15,6 +15,8 @@ Run from the project root. Python code lives in `src/subconverter/` and editable
 | `cache.py`, `storage.py` | Stage responses, replace files atomically and recover from write errors |
 | `server.py` | Authenticate HTTP requests, serve on loopback and refresh public rules |
 | `share.py` | Share a short-lived phone subscription with its own key, subnet checks and QR code |
+| `collector.py` | Aggregate local controller events by day on each device |
+| `usage/` | Merge device statistics, check existing rules and optionally request a Codex assessment |
 | `flclash.py`, `macos_runtime.py` | Install the login service, deploy the runtime, verify the endpoint and request import |
 
 ## An update from start to finish

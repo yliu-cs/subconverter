@@ -26,6 +26,7 @@ from .subscription import (
     parse_subscription_userinfo,
     traffic_summary,
 )
+from .usage.commands import register, run_usage
 from .validator import check_engine, validate
 
 
@@ -54,6 +55,7 @@ def parser_for(legacy):
         parser.set_defaults(command="generate", profile="full")
         return parser
     sub = parser.add_subparsers(dest="command", required=True)
+    register(sub)
     update = sub.add_parser("update", help="Fetch subscriptions, refresh caches and rebuild all profiles")
     options(update)
     update.add_argument(
@@ -300,6 +302,8 @@ def run(args, fetch):
             qr_only=args.qr,
             reuse=args.reuse,
         )
+    if args.command == "usage":
+        return run_usage(args, destination(profiles["full"].output))
     if args.command == "flclash":
         from .flclash import manage
 
