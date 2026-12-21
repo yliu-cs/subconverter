@@ -41,6 +41,14 @@ def build_clash_config(
     result["rules"] = build_rules(settings, rulesets, groups, cache, use_public=use_public)
     if use_public:
         result["rule-providers"] = {s.id: s.definition() for s in rulesets if not s.inline}
+        excluded = {kind.lower() for kind in settings.auto_exclude_types}
+        if excluded:
+            blocked = {p["name"] for p in proxies if p["type"].lower() in excluded}
+            for group in result["proxy-groups"]:
+                if group["name"] == "Auto Select":
+                    group["proxies"] = [n for n in group["proxies"] if n not in blocked]
+                    if not group["proxies"]:
+                        raise ConfigError("auto_exclude_types would empty Auto Select.")
         english_aliases(result, groups)
     return result
 
@@ -122,6 +130,8 @@ def render(base, profile: Profile):
     for group in groups:
         if group["name"] not in removed:
             refs = [ref for ref in group["proxies"] if ref not in excluded]
+            if profile.region and group["name"] == "Auto Select" and not refs:
+                raise ConfigError("No eligible Auto Select members in the requested region.")
             fallback = (
                 "REJECT"
                 if group["name"]

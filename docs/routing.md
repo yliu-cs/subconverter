@@ -16,7 +16,9 @@ Rules match from top to bottom. Choose a target group and check earlier matches 
 
 ## Critical domains
 
-AI routing covers chatgpt.com, openai.com, oaistatic.com, oaiusercontent.com, oaistatsig.com and their subdomains, plus the exact host cdn.openaimerge.com. Shared third-party services follow ordinary routing. Exact internal domains use system DNS and bypass fake IP and sniffing. `system_dns` changes only resolution and sniffing.
+AI routing covers chatgpt.com, openai.com, oaistatic.com, oaiusercontent.com, oaistatsig.com and gemini.google.com and their subdomains. It also matches cdn.openaimerge.com, aistudio.google.com and generativelanguage.googleapis.com exactly. Exact internal domains use system DNS and bypass fake IP and sniffing. `system_dns` changes only resolution and sniffing.
+
+Selected shared Google static assets, fonts, browser updates and Safe Browsing endpoints use Proxy Select ahead of the Google China direct list. The exceptions in `custom.yaml` use exact hostnames so other services, including push notifications, retain their original rules. GitHub, its API, static assets and raw content use the GitHub provider. A successful connection event alone cannot confirm a completed TLS handshake or HTTP response.
 
 [checks.yaml](../config/checks.yaml) records the expected first match for critical domains. Private overrides are reported separately. Test matching and neighboring domains when adding public rules. Keep private domains out of this file.
 

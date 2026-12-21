@@ -93,6 +93,12 @@ def print_result(result):
         print(
             f"{device} | addresses {counts['addresses']} | connections {events or 'n/a'} | failures {failures if events else 'n/a'} | bytes {size or 'n/a'}"
         )
+    sources = result.get("failures_by_source", {})
+    if sources:
+        print("Dial failures grouped by current static rules (top five):")
+        for source in sorted(sources, key=lambda k: -sources[k]["failures"])[:5]:
+            counts = sources[source]
+            print(f"  {source} | addresses {counts['addresses']} | failures {counts['failures']}")
     actions = [r["action"] for r in result["decisions"]]
     direct, proxy = actions.count("try_direct"), actions.count("try_proxy")
     print(

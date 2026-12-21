@@ -23,6 +23,8 @@ Enter a URL or a mapping with `url`, `label` and `priority`. Higher priority com
 
 Only full ships by default. Copy its settings to `config/profiles/<name>.yaml` and set a distinct output, region and options. The region must name a group with `region: true`. Regional builds derive from the full profile.
 
+For a repeatable problem isolated to one proxy type, set `auto_exclude_types` in private `config/local.yaml`. For example, `auto_exclude_types: [ss]` leaves Shadowsocks available in Manual Select, the regional groups and AI Stable while excluding it from Auto Select. The default is an empty list. Rebuild with `uv run subconverter rules update --offline` after changing the list. A build fails if the filter would empty Auto Select. Recheck the affected routes after provider or network changes before clearing the filter.
+
 ## Proxy names
 
 The built-in public policy matches incoming provider names before replacing non-ASCII labels with English aliases. Aliases use a matched region, a country code from a flag or Global, followed by protocol and sequence number. Existing ASCII names keep their spelling. A source reorder can change numbered aliases. Check manually pinned routes after a refresh. Connection parameters, credentials and DNS names are never translated.

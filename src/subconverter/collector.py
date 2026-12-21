@@ -107,7 +107,10 @@ def parse_event(line):
     if last.startswith("REJECT") or "Ad Block" in route:
         key = "reject"
     else:
-        key = "direct" if last == "DIRECT" or route.startswith("DIRECT ") else "proxy"
+        # Dial failures often omit the leaf proxy. The built-in Direct Access
+        # selector defaults to DIRECT. An explicit leaf always wins.
+        direct = last == "DIRECT" or route.startswith("DIRECT ") or route == "Direct Access"
+        key = "direct" if direct else "proxy"
         if failed:
             key += "_error"
     fallback = bool(re.search(r"\bmatch MATCH\b|doesn't match any rule", text, re.I))

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1
+
+- Route Gemini through AI Services. Add exact shared Google asset and update routes and regression checks for GitHub dependencies.
+- Support a private `auto_exclude_types` list for Auto Select while retaining manual, regional and ordered AI membership.
+- Recognize unqualified Direct Access dial failures. Report local failure totals by rule source and flag high failure counts even when the suggested route already matches policy.
+
 ## 0.8.0
 
 - Standardized the project, CLI, routing groups, documentation and macOS launcher on English. The full profile now uses `output/Clash.yaml`.

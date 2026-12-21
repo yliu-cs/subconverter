@@ -2,7 +2,7 @@
 
 import fnmatch
 import ipaddress
-from collections import Counter
+from collections import Counter, defaultdict
 
 from ..collector import host_only
 from ..settings import public
@@ -77,6 +77,9 @@ def analyze(config, entries, settings, traffic):
         excluded.update(host_only(node.get(key)) for key in ("server", "sni", "servername"))
     excluded.update(host_only(g.get("url")) for g in config.get("proxy-groups", []))
     summary = Counter()
+    # Local-only diagnostics include protected hosts, but never their names.
+    public_ids = {source["id"] for source in public("rules")["sources"]}
+    failures_by_source = defaultdict(Counter)
     by_device = {}
     candidates = []
     for device in ("mac", "android"):
@@ -92,19 +95,27 @@ def analyze(config, entries, settings, traffic):
         try:
             ipaddress.ip_address(host)
             summary["public_ips"] += 1
-            continue
+            first = None
+            source = "ip"
         except ValueError:
-            pass
-        first = index.lookup(host)
+            first = index.lookup(host)
+            source = first[2] if first and first[2] in public_ids else "inline"
+            if first == index.default:
+                source = "fallback"
+        failures = sum(
+            data[device].get("direct_error", 0) + data[device].get("proxy_error", 0)
+            for device in by_device
+        )
+        if failures:
+            failures_by_source[source].update(addresses=1, failures=failures)
+        if first is None:
+            continue
         if (
             host in protected
             or fixed.lookup(host)
             or any(host.endswith("." + x) for x in protected if x)
-            or first
-            and (
-                first[2] in {"lan", "whitelist", "ads", "app-ads"}
-                or first[1] in {"REJECT", "Ad Block"}
-            )
+            or first[2] in {"lan", "whitelist", "ads", "app-ads"}
+            or first[1] in {"REJECT", "Ad Block"}
             or any(data[dev].get("reject") for dev in by_device)
         ):
             summary["protected"] += 1
@@ -112,8 +123,6 @@ def analyze(config, entries, settings, traffic):
         fallback = first == index.default
         if fallback:
             summary["static_fallback"] += 1
-        if not first:
-            continue
         route = (
             "fallback"
             if fallback
@@ -142,6 +151,15 @@ def analyze(config, entries, settings, traffic):
             kind = next(iter(links))
         elif len(links) > 1:
             kind = "device_conflict"
+        elif links and any(
+            v["signal"] in links
+            and v.get("direct_error", 0) + v.get("proxy_error", 0)
+            >= v.get("direct", 0) + v.get("proxy", 0)
+            for v in features.values()
+        ):
+            # The preferred path already matches policy. Heavy failures can
+            # indicate stale observations, selector overrides or misclassification.
+            kind = "connection_failures"
         elif any(v["signal"] == "connection_failures" for v in features.values()):
             kind = "connection_failures"
         elif any(v["signal"] == "frequent_fallback" for v in features.values()) or (
@@ -174,4 +192,9 @@ def analyze(config, entries, settings, traffic):
         code = f"H{n}"
         private[code] = host
         items.append({"id": code, **features})
-    return {"summary": dict(summary), "devices": by_device, "cases": items}, private
+    return {
+        "summary": dict(summary),
+        "devices": by_device,
+        "cases": items,
+        "failures_by_source": dict(failures_by_source),
+    }, private

@@ -1,6 +1,10 @@
 # Copy to config/local.yaml and edit locally. Use -u to override sources temporarily.
 subscriptions: []
 
+# Optional protocol exclusions for Auto Select only, for example [ss].
+# Manual selection, regional groups and AI Stable retain every eligible proxy.
+auto_exclude_types: []
+
 # Route exact domains directly using system DNS. Bypass fake IP and sniffing.
 direct_domains: []
 # Override DNS and sniffing only. Existing rules control the route.

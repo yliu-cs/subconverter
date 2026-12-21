@@ -32,7 +32,7 @@ def agent_config(hours):
     env = {
         "PATH": f"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
         "SUBCONVERTER_AGENT": "1",
-        "SUBCONVERTER_RUNTIME_VERSION": "0.8.0",
+        "SUBCONVERTER_RUNTIME_VERSION": "0.8.1",
         "PYTHONNOUSERSITE": "1",
         "PYTHONDONTWRITEBYTECODE": "1",
     }

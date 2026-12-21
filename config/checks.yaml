@@ -6,9 +6,24 @@ domains:
   auth.openai.com: AI Services
   files.oaiusercontent.com: AI Services
   cdn.oaistatic.com: AI Services
+  gemini.google.com: AI Services
+  aistudio.google.com: AI Services
+  generativelanguage.googleapis.com: AI Services
+  www.gstatic.com: Proxy Select
+  ssl.gstatic.com: Proxy Select
+  fonts.gstatic.com: Proxy Select
+  fonts.googleapis.com: Proxy Select
+  clientservices.googleapis.com: Proxy Select
+  update.googleapis.com: Proxy Select
+  dl.google.com: Proxy Select
+  tools.google.com: Proxy Select
+  safebrowsing.googleapis.com: Proxy Select
   arxiv.org: United States
   bilibili.com: Direct Access
   github.com: Proxy Select
+  api.github.com: Proxy Select
+  github.githubassets.com: Proxy Select
+  raw.githubusercontent.com: Proxy Select
   youtube.com: YouTube
   t.me: Telegram
   login.microsoftonline.com: Direct Access

@@ -49,6 +49,16 @@ def sample_db(path):
 
 
 class CollectorTests(Workspace):
+    def test_selector_dial_failure_without_leaf(self):
+        for route, outcome in (
+            ("Direct Access", "direct_error"),
+            ("Direct Access[DIRECT]", "direct_error"),
+            ("Direct Access[test node]", "proxy_error"),
+            ("Proxy Select", "proxy_error"),
+        ):
+            event = collector.parse_event(FAIL.replace("DIRECT", route))
+            self.assertEqual(event, (HOST, outcome, False))
+
     def test_retained_fields(self):
         self.assertEqual(
             collector.host_only("https://Example.org:443/path?private=excluded#x"), "example.org"
@@ -273,6 +283,22 @@ class AnalysisTests(Workspace):
             self.assertFalse(private)
             run.assert_not_called()
 
+    def test_route_already_matches_but_high_failure_count_remains_visible(self):
+        config = {"rules": ["RULE-SET,google-cn,Direct Access", "MATCH,default"]}
+        entries = {"google-cn": ["DOMAIN-SUFFIX,example.test"]}
+        settings = LocalSettings(direct_domains=["fixed.example.test"])
+        with database(self.root) as db:
+            for day in (first_day(1), first_day(2)):
+                for name in (HOST, "fixed.example.test"):
+                    insert(db, day, "mac", "live", name, {"direct": 6, "proxy_error": 40})
+            result, index = assess(config, entries, settings, aggregate(db, 7), 7, False)
+        self.assertEqual(
+            result["failures_by_source"]["google-cn"], {"addresses": 2, "failures": 160}
+        )
+        self.assertEqual(list(index.values()), [HOST])
+        self.assertEqual(result["decision"], "investigate")
+        self.assertNotIn(".test", json.dumps(result))
+
     def test_model_rejects_wrong_direction_unknown_and_incomplete_ids(self):
         evidence = {"summary": {}, "devices": {}, "cases": [{"id": "H1", "signal": "try_direct"}]}
         base = {"id": "H1", "action": "try_direct", "reason": "route_difference"}
@@ -375,6 +401,7 @@ class ScheduleTests(Workspace):
             self.assertNotIn(HOST, kw["input"])
             self.assertNotIn(str(self.stats), kw["input"])
             payload = json.loads(kw["input"].splitlines()[-1])
+            self.assertNotIn("failures_by_source", payload)
             self.assertEqual(payload["cases"][0]["signal"], "try_proxy")
             self.assertEqual(payload["devices"]["android"]["direct_error"], 8)
             self.assertEqual(payload["devices"]["mac"]["direct_bytes"], 100)

@@ -43,6 +43,7 @@ class LocalSettings:
     direct_domains: list[str] = field(default_factory=list)
     system_dns: list[str] = field(default_factory=list)
     rules: list[str] = field(default_factory=list)
+    auto_exclude_types: list[str] = field(default_factory=list)
 
 
 def sources(items) -> list[Source]:
@@ -76,7 +77,7 @@ def load_settings(path: Optional[str] = None) -> LocalSettings:
         return LocalSettings()
     data = read_mapping(source)
     entries = sources(data.pop("subscriptions", []))
-    if data.keys() - {"direct_domains", "system_dns", "rules"}:
+    if data.keys() - {"direct_domains", "system_dns", "rules", "auto_exclude_types"}:
         raise ConfigError("Unknown local settings. See local.example.yaml.")
     settings = LocalSettings(entries, **{k: strings(v) for k, v in data.items()})
     if any("," in host or host.startswith(("*", "+", ".")) for host in settings.direct_domains):

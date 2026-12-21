@@ -7,6 +7,21 @@ rules:
 - DOMAIN-SUFFIX,oaiusercontent.com,AI Services
 - DOMAIN-SUFFIX,oaistatsig.com,AI Services
 - DOMAIN,cdn.openaimerge.com,AI Services
+# Keep Gemini on the independent AI route without moving all Google services.
+- DOMAIN-SUFFIX,gemini.google.com,AI Services
+- DOMAIN,aistudio.google.com,AI Services
+- DOMAIN,generativelanguage.googleapis.com,AI Services
+# These shared endpoints can time out on the google-cn direct route.
+# Keep the rest of that provider and the separate push notification rules intact.
+- DOMAIN,www.gstatic.com,Proxy Select
+- DOMAIN,ssl.gstatic.com,Proxy Select
+- DOMAIN,fonts.gstatic.com,Proxy Select
+- DOMAIN,fonts.googleapis.com,Proxy Select
+- DOMAIN,clientservices.googleapis.com,Proxy Select
+- DOMAIN,update.googleapis.com,Proxy Select
+- DOMAIN,dl.google.com,Proxy Select
+- DOMAIN,tools.google.com,Proxy Select
+- DOMAIN,safebrowsing.googleapis.com,Proxy Select
 - DOMAIN-SUFFIX,xiaohongshu.com,Direct Access
 - DOMAIN-SUFFIX,bilibili.com,Direct Access
 - DOMAIN-SUFFIX,bilibili.cn,Direct Access

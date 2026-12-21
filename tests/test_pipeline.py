@@ -66,7 +66,7 @@ class PipelineTests(Workspace):
             return {
                 "microsoft@cn.list": "+.microsoft.cn",
                 "apple-cn.list": "+.apple.cn",
-                "github.list": "+.github.com",
+                "github.list": "+.github.com\n+.githubassets.com\n+.githubusercontent.com",
                 "telegram.list": "+.t.me",
                 "youtube.list": "+.youtube.com",
             }[url.rsplit("/", 1)[-1]], {}
@@ -74,6 +74,8 @@ class PipelineTests(Workspace):
             return "192.0.2.0/24", {}
         if url.endswith("/Microsoft.list"):
             return "DOMAIN-SUFFIX,microsoftonline.com", {}
+        if url.endswith("/GoogleCN.list"):
+            return "DOMAIN-SUFFIX,googleapis.com\nDOMAIN-SUFFIX,gstatic.com", {}
         if url.endswith(("BanAD.list", "ChinaDomain.list")):
             return "DOMAIN,shared.example.org", {}
         if url.endswith("ProxyMedia.list"):
@@ -152,8 +154,15 @@ class PipelineTests(Workspace):
             "files.oaiusercontent.com",
             "oaistatsig.com",
             "cdn.openaimerge.com",
+            "gemini.google.com",
+            "aistudio.google.com",
+            "generativelanguage.googleapis.com",
         ):
             self.assertEqual(first_policy(host), ai["name"], host)
+        for host in ("fonts.googleapis.com", "www.gstatic.com", "github.githubassets.com"):
+            self.assertEqual(first_policy(host), "Proxy Select")
+        for host in ("other.googleapis.com", "other.gstatic.com", "sub.www.gstatic.com"):
+            self.assertEqual(first_policy(host), "Direct Access")
         self.assertEqual(first_policy("youtube.com"), "YouTube")
         self.assertEqual(first_policy("notopenai.com"), "Global Media")
         self.assertEqual(first_policy("packages.example.internal"), "DIRECT")
@@ -316,6 +325,39 @@ class PipelineTests(Workspace):
         self.invoke("rules", "update", "--offline", fail=True)
         self.assertIn("Domain check", self.log.getvalue())
         self.assertEqual(self.full.read_bytes(), original)
+
+    def test_auto_exclusions_keep_manual_and_ordered_fallback(self):
+        self.invoke("update")
+        profile = read_mapping(self.full)
+        profile["proxies"].append(
+            {
+                "name": "SG 02",
+                "type": "ss",
+                "cipher": "aes-128-gcm",
+                "password": "demo",
+                "server": "example.invalid",
+                "port": 1234,
+            }
+        )
+        self.full.write_text(yaml.safe_dump(profile))
+        settings = read_mapping(self.local)
+        settings["auto_exclude_types"] = ["SS"]
+        self.local.write_text(yaml.safe_dump(settings))
+        self.fetch.reset_mock()
+        for engine in ("mihomo", "concord"):
+            self.invoke("rules", "update", "--offline", "--engine", engine)
+            data = read_mapping(self.full)
+            members = {g["name"]: g["proxies"] for g in data["proxy-groups"]}
+            self.assertEqual(members["Auto Select"], ["SG 01", "US 01"])
+            self.assertEqual(members["Manual Select"], ["SG 01", "US 01", "SG 02"])
+            self.assertEqual(members["AI Stable"], ["SG 01", "SG 02"])
+            self.assertEqual(members["Singapore"], members["AI Stable"])
+        previous = self.full.read_bytes()
+        settings["auto_exclude_types"].append("trojan")
+        self.local.write_text(yaml.safe_dump(settings))
+        self.invoke("rules", "update", "--offline", fail=True)
+        self.assertEqual(self.full.read_bytes(), previous)
+        self.fetch.assert_not_called()
 
     def test_provider_health_and_selection_behavior(self):
         self.invoke("update")

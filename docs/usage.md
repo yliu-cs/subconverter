@@ -64,6 +64,10 @@ Repeated snapshots use the highest count per device, day, host and counter. Run 
 
 ## Decisions and privacy
 
+The local report groups dial failures by the first matching rule source in the current snapshot. This count includes protected destinations even when they cannot produce a routing suggestion. The five largest buckets appear in the command output. Source names stay local. The snapshot describes current policy and cannot reconstruct historical selections or GeoIP results. Repeated failures remain investigation candidates when the apparent better path already matches the rule and failures equal or exceed routed events.
+
+When a failed dial names only the built-in Direct Access selector, the recorder assumes its default direct path. An explicit leaf overrides that assumption. Manual selector overrides can make unqualified failures ambiguous. Older recorder versions counted these unqualified failures as proxy errors. Historic records are left unchanged.
+
 - Inspect explicit domain rules and cached providers offline. GeoIP, GeoSite, processes and dynamic resolution may change the actual route. Treat static fallback as a clue. Avoid rerouting public IPs, manual overrides, private exceptions, critical domains and rejected traffic.
 - Consider changing a route only after at least three dial failures across two days on one device, at least as many failures as successes on that path and at least five successes on the alternative with failures at most one quarter of its successes. Investigate conflicting devices first. Traffic volume or frequent fallback alone cannot justify a change.
 - `--codex` runs the signed-in Codex CLI read-only in a temporary directory and may consume account quota. Only temporary IDs, device categories, numeric statistics and fixed labels are submitted. At most two batches of 40 prioritized cases are submitted per run. Other cases stay local for investigation. Unknown, missing or duplicate IDs and contradictory changes are rejected. A failed assessment preserves the previous result for retry.
