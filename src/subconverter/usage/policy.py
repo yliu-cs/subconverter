@@ -58,7 +58,7 @@ def signal(counts, failure_days):
             and counts.get(good + "_error", 0) * 4 <= successes
         ):
             return "try_" + good
-    if counts.get("direct_error", 0) + counts.get("proxy_error", 0) >= 3:
+    if counts.get("direct_error", 0) + counts.get("proxy_error", 0) > 0:
         return "connection_failures"
     if counts.get("fallback", 0) >= 10:
         return "frequent_fallback"

@@ -113,6 +113,21 @@ class MacRecordingTests(Workspace):
             self.assertEqual(old, (self.stats / "enabled.json").read_bytes())
             self.assertFalse(self.plist.exists())
 
+    def test_recorder_reload_tolerates_pending_bootout(self):
+        with (
+            patch.object(
+                agent, "launch", side_effect=[False, True, True, True, False, True]
+            ) as launch,
+            patch.object(agent.time, "sleep"),
+            redirect_stdout(io.StringIO()),
+        ):
+            main(["usage", "enable", "--record-mac"])
+            main(["usage", "enable", "--record-mac", "--antigravity"])
+        self.assertEqual(
+            [x.args[0] for x in launch.call_args_list][-3:], ["bootout", "bootstrap", "bootstrap"]
+        )
+        self.assertTrue(json.loads((self.stats / "enabled.json").read_bytes())["antigravity"])
+
     def test_reconnect_on_timeout_stop_retrying_denied_key(self):
         self.stats.mkdir(parents=True)
         stop = Mock()

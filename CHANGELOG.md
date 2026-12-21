@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.2
+
+- Route dedicated Antigravity and Gemini Code Assist endpoints through AI Services. Limit shared API overrides to the Antigravity CLI process.
+- Correct a shared Google resource route without replacing the existing Google China list.
+- Record categorized dial and transport errors alongside the original daily counters. Include low-frequency failures and show all affected rule sources.
+- Add local-only Antigravity CLI error imports, an offline usage errors command and bounded retries when reloading the Mac recorder.
+
 ## 0.8.1
 
 - Route Gemini through AI Services. Add exact shared Google asset and update routes and regression checks for GitHub dependencies.

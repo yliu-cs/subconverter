@@ -9,6 +9,18 @@ domains:
   gemini.google.com: AI Services
   aistudio.google.com: AI Services
   generativelanguage.googleapis.com: AI Services
+  antigravity.google: AI Services
+  daily-cloudcode-pa.googleapis.com: AI Services
+  cloudcode-pa.googleapis.com: AI Services
+  aicode.googleapis.com: AI Services
+  aicode-webchannel.googleapis.com: AI Services
+  jetski-webchannel.googleapis.com: AI Services
+  cloudaicompanion.googleapis.com: AI Services
+  businessaicode.googleapis.com: AI Services
+  businessaicode.mtls.googleapis.com: AI Services
+  businessaicode.us.rep.googleapis.com: AI Services
+  businessaicode.eu.rep.googleapis.com: AI Services
+  www.googletagmanager.com: Proxy Select
   www.gstatic.com: Proxy Select
   ssl.gstatic.com: Proxy Select
   fonts.gstatic.com: Proxy Select

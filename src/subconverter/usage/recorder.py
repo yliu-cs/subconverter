@@ -16,7 +16,7 @@ from pathlib import Path
 
 from ..collector import receive
 from ..storage import transaction
-from .data import database, directory, insert
+from .data import database, directory, insert, record_issue
 
 CORE = "/Applications/FlClash.app/Contents/MacOS/FlClashCore"
 STATES = {
@@ -103,7 +103,11 @@ def collect(root, stop, add_event):
                 try:
                     with closing(
                         receive(
-                            9090, secret, verify=verify_core, connected=lambda: status("connected")
+                            9090,
+                            secret,
+                            verify=verify_core,
+                            connected=lambda: status("connected"),
+                            detailed=True,
                         )
                     ) as stream:
                         for event in stream:
@@ -125,7 +129,14 @@ def persist(root, pending):
     if pending:
         with database(root) as db:
             for (day, host), counts in pending.items():
-                insert(db, day, "mac", "live", host, counts)
+                if any(
+                    counts[key]
+                    for key in ("direct", "proxy", "direct_error", "proxy_error", "reject")
+                ):
+                    insert(db, day, "mac", "live", host, counts)
+                for key, n in counts.items():
+                    if isinstance(key, tuple):
+                        record_issue(db, day, "mac", "live", host, *key, n)
         pending.clear()
 
 
@@ -134,11 +145,14 @@ def run(root, stop):
     guard = threading.Lock()
 
     def add_event(event):
-        host, outcome, fallback = event
+        host, outcome, fallback, issue = event
         with guard:
             row = pending[dt.date.today().isoformat(), host]
-            row[outcome] += 1
-            row["fallback"] += int(fallback)
+            if outcome:
+                row[outcome] += 1
+                row["fallback"] += int(fallback)
+            if issue:
+                row[issue] += 1
 
     worker = threading.Thread(target=collect, args=(root, stop, add_event), daemon=True)
     worker.start()

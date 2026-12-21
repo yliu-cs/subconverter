@@ -3,6 +3,7 @@
 import os
 import plistlib
 import sys
+import time
 from pathlib import Path
 
 from ..flclash import agent_config, launch
@@ -16,6 +17,16 @@ LABEL = "local.subconverter.usage"
 
 def job():
     return f"gui/{os.getuid()}/{LABEL}"
+
+
+def bootstrap(path, replacing):
+    # bootout can return while launchd still owns the old label.
+    for pause in (0, 0.25, 0.5, 1, 2) if replacing else (0,):
+        if pause:
+            time.sleep(pause)
+        if launch("bootstrap", f"gui/{os.getuid()}", str(path)):
+            return True
+    return False
 
 
 def setup(root, active):
@@ -63,16 +74,18 @@ def setup(root, active):
     try:
         with transaction() as add:
             add(path, plistlib.dumps(config))
-        if not launch("bootstrap", f"gui/{os.getuid()}", str(path)):
-            raise ConfigError("Recorder registration failed. Previous settings restored.")
+        if not bootstrap(path, loaded):
+            raise ConfigError("Recorder registration failed. Check usage status.")
     except (OSError, ConfigError):
         if previous is None:
             path.unlink(missing_ok=True)
         else:
             with transaction() as add:
                 add(path, previous)
-            if loaded:
-                launch("bootstrap", f"gui/{os.getuid()}", str(path))
+            if loaded and not bootstrap(path, True):
+                raise ConfigError(
+                    "Recorder settings restored but the login item failed to load."
+                ) from None
         raise
 
 

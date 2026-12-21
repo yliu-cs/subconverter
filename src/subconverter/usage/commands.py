@@ -11,7 +11,17 @@ from ..macos_runtime import runtime_root
 from ..rules.audit import from_output
 from ..settings import ConfigError, LocalSettings, load_settings, read_mapping
 from ..storage import transaction
-from .data import aggregate, database, directory, first_day, import_file, insert, sync_mac
+from .data import (
+    aggregate,
+    database,
+    directory,
+    error_report,
+    first_day,
+    import_file,
+    insert,
+    sync_antigravity,
+    sync_mac,
+)
 from .judge import codex_decisions, decision, local_decisions
 from .policy import analyze
 
@@ -29,6 +39,10 @@ def register(sub):
         ("demo", "Use synthetic data without recording or calling a model"),
     ):
         actions.add_parser(name, help=desc)
+    errors = actions.add_parser(
+        "errors", help="Inspect all local failure counts without model calls"
+    )
+    errors.add_argument("--days", type=int, default=30)
     collect = actions.add_parser(
         "import", help="Merge an exported FlClash log or recorder JSON file"
     )
@@ -48,6 +62,11 @@ def register(sub):
             help="Ask the signed-in Codex CLI to assess anonymized statistics",
         )
         if name == "enable":
+            cmd.add_argument(
+                "--antigravity",
+                action="store_true",
+                help="Include local Antigravity CLI error reports during scheduled checks",
+            )
             cmd.add_argument(
                 "--record-mac",
                 action="store_true",
@@ -73,6 +92,16 @@ def save(root, files):
             add(root / name, raw.encode())
 
 
+def print_errors(report):
+    print(
+        f"Dial failures {report['dial_failures']} | affected addresses {report['affected']} | addresses with 1-2 failures {report['low_frequency']}"
+    )
+    if report["reports"]:
+        print("Detailed log signals (reports can overlap, not additional connection counts)")
+        for cause, count in sorted(report["reports"].items()):
+            print(f"  {cause} | {count}")
+
+
 def print_result(result):
     labels = {
         "keep": "No rule changes recommended",
@@ -93,10 +122,12 @@ def print_result(result):
         print(
             f"{device} | addresses {counts['addresses']} | connections {events or 'n/a'} | failures {failures if events else 'n/a'} | bytes {size or 'n/a'}"
         )
+    if "error_report" in result:
+        print_errors(result["error_report"])
     sources = result.get("failures_by_source", {})
     if sources:
-        print("Dial failures grouped by current static rules (top five):")
-        for source in sorted(sources, key=lambda k: -sources[k]["failures"])[:5]:
+        print("Dial failures grouped by current static rules:")
+        for source in sorted(sources, key=lambda k: -sources[k]["failures"]):
             counts = sources[source]
             print(f"  {source} | addresses {counts['addresses']} | failures {counts['failures']}")
     actions = [r["action"] for r in result["decisions"]]
@@ -169,6 +200,8 @@ def execute(args, root, output):
         if enabled.is_file():
             cfg = json.loads(enabled.read_bytes())
             print(f"Every {cfg['days']} days | Codex assessment {'on' if cfg['codex'] else 'off'}")
+            if cfg.get("antigravity"):
+                print("Antigravity CLI error import enabled (local only)")
             if cfg.get("record_mac"):
                 from .agent import report
 
@@ -208,6 +241,7 @@ def execute(args, root, output):
             "codex": args.codex,
             "inbox": str(inbox),
             "record_mac": args.record_mac,
+            "antigravity": args.antigravity,
         }
         save(root, {"enabled.json": options})
         try:
@@ -236,6 +270,9 @@ def execute(args, root, output):
     if not 1 <= days <= 30:
         raise ConfigError("Choose an analysis window of 1 to 30 days.")
     with database(root) as db:
+        if op == "errors":
+            print_errors(error_report(db, aggregate(db, days), days))
+            return
         if op == "import":
             n = import_file(db, args.file, args.device)
             print(f"Processed {n} records. Repeated snapshots count only once.")
@@ -251,6 +288,9 @@ def execute(args, root, output):
                 sync = False
                 print("Local traffic database unavailable. Continuing with recorded connections.")
         if scheduled:
+            if cfg.get("antigravity"):
+                added, skipped = sync_antigravity(db)
+                print(f"New local CLI error reports {added} | skipped sources {skipped}")
             for device in ("mac", "android"):
                 if device == "mac" and cfg.get("record_mac"):
                     continue
@@ -260,7 +300,8 @@ def execute(args, root, output):
         should_analyze = op == "analyze" or scheduled and due(root, "last-analysis", days)
         if should_analyze:
             traffic = aggregate(db, days)
-            if scheduled and not traffic:
+            diagnostics = error_report(db, traffic, days)
+            if scheduled and not traffic and not diagnostics["reports"]:
                 print("No usable data yet. Retrying next cycle.")
                 return
     if sync:
@@ -276,6 +317,12 @@ def execute(args, root, output):
         days,
         cfg["codex"] if scheduled else args.codex,
     )
+    # Application diagnostics never enter the Codex request or the route decision engine.
+    result["error_report"] = diagnostics
+    if result["decision"] in ("keep", "empty") and (
+        diagnostics["reports"] or diagnostics["dial_failures"]
+    ):
+        result["decision"] = "investigate"
     files = {"result.json": result, "private-index.json": private}
     if scheduled:
         files["last-analysis"] = today

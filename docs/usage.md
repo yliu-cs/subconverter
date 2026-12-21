@@ -64,7 +64,17 @@ Repeated snapshots use the highest count per device, day, host and counter. Run 
 
 ## Decisions and privacy
 
-The local report groups dial failures by the first matching rule source in the current snapshot. This count includes protected destinations even when they cannot produce a routing suggestion. The five largest buckets appear in the command output. Source names stay local. The snapshot describes current policy and cannot reconstruct historical selections or GeoIP results. Repeated failures remain investigation candidates when the apparent better path already matches the rule and failures equal or exceed routed events.
+The local report groups dial failures by the first matching rule source in the current snapshot. This count includes protected destinations even when they cannot produce a routing suggestion. All failure buckets appear in the command output. Source names stay local. The snapshot describes current policy and cannot reconstruct historical selections or GeoIP results. Even a single failure can prompt investigation. It cannot trigger a suggested route change on its own.
+
+### Detailed errors and application logs
+
+Run `uv run subconverter usage errors --days 30` to count failures across the retained window, including addresses with just one or two failures. This local report does not call a model, change the schedule or replace the last assessment. Counts can include errors from your own connectivity tests.
+
+The Mac recorder records a category when the controller supplies an explicit dial or transport error. The new table supplements the existing daily counters. Old dial totals remain intact and have no recoverable cause if the original log is unavailable. The recorder cannot see inside an encrypted stream. A connection can fail after the core reports its route.
+
+To include local Antigravity CLI diagnostics, add `--antigravity` when enabling the schedule. Repeat the other desired flags, including `--record-mac`, `--codex` and any custom inbox. Run `uv run subconverter usage tick` for an immediate import. Omit `--antigravity` when re-enabling to stop future imports.
+
+The importer scans regular user-owned logs up to 32 MiB each under `~/.gemini/antigravity-cli/log/` during scheduled checks. It skips symlinks and deduplicates repeated lines. It recognizes timestamped CLI network reports, including RPC and stream failures. It retains daily categories, counts, an optional allowlisted API hostname and a digest for deduplication. Messages, prompts, credentials and query strings are never copied into the database. Application diagnostics stay local and never enter the Codex request. Several log layers can report the same failure. Do not add report counts to connection totals or interpret them as unique failed requests. Missing logs, unrecognized formats and errors visible only on a terminal cannot be recovered.
 
 When a failed dial names only the built-in Direct Access selector, the recorder assumes its default direct path. An explicit leaf overrides that assumption. Manual selector overrides can make unqualified failures ambiguous. Older recorder versions counted these unqualified failures as proxy errors. Historic records are left unchanged.
 

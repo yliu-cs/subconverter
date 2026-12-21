@@ -33,6 +33,34 @@ NONPUBLIC = (
 )
 TAG = re.compile(r"\[(?:TCP|UDP)\]\s+(.+)")
 DEST = re.compile(r" --> (\S+) (.*)")
+ERRORS = (
+    (
+        "certificate",
+        r"certificate (?:has expired|verify|signed|is |error|invalid)|x509:|certificate_verify_failed|bad certificate",
+    ),
+    ("dns", r"no such host|dns (?:resolve|lookup)|name resolution|lookup .+:"),
+    ("broken_pipe", r"broken pipe|\bepipe\b"),
+    ("reset", r"reset by peer|connection reset|econnreset|rst_stream"),
+    ("refused", r"connection refused|econnrefused|os error 61\b"),
+    ("unreachable", r"unreachable|no route to host"),
+    ("timeout", r"timed out|\btime[- ]?out\b(?![=:]\s*\d)|deadline exceeded"),
+    ("eof", r"\beof\b|unexpected end of (?:file|stream)"),
+    ("handshake", r"handshake (?:error|failed|failure)|tls:|ssl_error"),
+    ("closed", r"connection (?:was )?closed|closed network connection|goaway"),
+    ("cancelled", r"context cancel[l]?ed"),
+    ("rate_limit", r"(?:status(?: code)?[=: ]+|HTTP(?:/[12](?:\.\d)?)? )429\b|resource_exhausted"),
+    ("http_5xx", r"(?:status(?: code)?[=: ]+|HTTP(?:/[12](?:\.\d)?)? )5\d\d\b"),
+    ("http_4xx", r"(?:status(?: code)?[=: ]+|HTTP(?:/[12](?:\.\d)?)? )4\d\d\b"),
+    (
+        "retries_exhausted",
+        r"retries exhausted|failed after \d+ retr(?:ies|y attempts)|retry limit exceeded",
+    ),
+)
+
+
+def error_cause(message):
+    """Return a fixed category. Never expose the original error string."""
+    return next((name for name, pattern in ERRORS if re.search(pattern, message, re.I)), None)
 
 
 def host_only(value):
@@ -83,7 +111,7 @@ def host_only(value):
     return None
 
 
-def parse_event(line):
+def parse_event(line, *, detailed=False):
     """Read the route portion of a Concord/Mihomo log; ignore other application logs."""
     found = TAG.search(line)
     if not found:
@@ -96,9 +124,20 @@ def parse_event(line):
     if not host:
         return None
     tail = match[2]
-    failed = text.startswith("dial ")
-    if failed and tail.startswith("error:"):
-        route = text[5:].partition(" (match ")[0]
+    failed = text.startswith("dial ") and tail.startswith("error:")
+    cause = None
+    if failed:
+        route = text[5 : match.start()].partition(" (match ")[0]
+        # Without a match clause, strip the source endpoint after the group name.
+        route = re.sub(r" (?:\[[^]]+\]|\S+):\d+(?:\(.*\))?$", "", route)
+        cause = error_cause(tail) or "other"
+    elif detailed and (
+        tail.startswith("error:")
+        or " error:" in tail
+        or (" using " not in tail and not tail.startswith("using ") and error_cause(tail))
+    ):
+        # A relay failure must never add a second dial or a successful route.
+        return host, None, False, ("transport", error_cause(tail) or "other")
     elif " using " in tail or tail.startswith("using "):
         route = tail.rsplit("using ", 1)[-1].partition(", dateTime:")[0].strip()
     else:
@@ -114,10 +153,14 @@ def parse_event(line):
         if failed:
             key += "_error"
     fallback = bool(re.search(r"\bmatch MATCH\b|doesn't match any rule", text, re.I))
-    return host, key, fallback
+    event = (host, key, fallback)
+    if detailed:
+        issue = ("dial", cause) if cause and key != "reject" else None
+        return *event, issue
+    return event
 
 
-def receive(port, secret, *, verify=None, connected=None):
+def receive(port, secret, *, verify=None, connected=None, detailed=False):
     """No redirect, proxy or remote host. A failed request must not expose log contents."""
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=75)
     try:
@@ -145,7 +188,7 @@ def receive(port, secret, *, verify=None, connected=None):
             except (ValueError, AttributeError):
                 continue
             if isinstance(payload, str):
-                event = parse_event(payload)
+                event = parse_event(payload, detailed=detailed)
                 if event:
                     yield event
     finally:

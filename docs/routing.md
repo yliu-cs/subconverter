@@ -20,6 +20,10 @@ AI routing covers chatgpt.com, openai.com, oaistatic.com, oaiusercontent.com, oa
 
 Selected shared Google static assets, fonts, browser updates and Safe Browsing endpoints use Proxy Select ahead of the Google China direct list. The exceptions in `custom.yaml` use exact hostnames so other services, including push notifications, retain their original rules. GitHub, its API, static assets and raw content use the GitHub provider. A successful connection event alone cannot confirm a completed TLS handshake or HTTP response.
 
+Antigravity and Gemini Code Assist use exact AI Services routes for their dedicated consumer, enterprise, model catalog and session endpoints. For the `agy` process only, additional rules cover shared Google authentication, project discovery, Vertex AI and Discovery Engine endpoints. Other applications retain their original rules for shared APIs. Process conditions require a client that can identify the caller. Static domain previews cannot evaluate those conditions. See [Antigravity networking](https://antigravity.google/docs/business/networking/) and [Gemini Code Assist setup](https://docs.cloud.google.com/gemini/docs/codeassist/set-up-gemini).
+
+Test network changes in stages. Check the actual connection chain, the local proxy CONNECT response, certificate-verified TLS, HTTP status and finally the authenticated operation. An API root can legitimately return 404. Test a model list and the final event of an actual stream separately. Repeated requests on a persistent socket test idle reuse, which differs from continuously receiving a model stream.
+
 [checks.yaml](../config/checks.yaml) records the expected first match for critical domains. Private overrides are reported separately. Test matching and neighboring domains when adding public rules. Keep private domains out of this file.
 
 `route` matches explicit domains, keywords, wildcards, CIDRs and private IPs against the published snapshot offline. Live DNS, processes and geodata can change the result, especially for MATCH. Diffs expand cached sets and count each GeoSite or GeoIP as one condition. Competing targets can be intentional.

@@ -11,9 +11,26 @@ rules:
 - DOMAIN-SUFFIX,gemini.google.com,AI Services
 - DOMAIN,aistudio.google.com,AI Services
 - DOMAIN,generativelanguage.googleapis.com,AI Services
+# Antigravity, Gemini Code Assist and their session channels.
+- DOMAIN,antigravity.google,AI Services
+- DOMAIN,daily-cloudcode-pa.googleapis.com,AI Services
+- DOMAIN,cloudcode-pa.googleapis.com,AI Services
+- DOMAIN,aicode.googleapis.com,AI Services
+- DOMAIN,aicode-webchannel.googleapis.com,AI Services
+- DOMAIN,jetski-webchannel.googleapis.com,AI Services
+- DOMAIN,cloudaicompanion.googleapis.com,AI Services
+- DOMAIN,businessaicode.googleapis.com,AI Services
+- DOMAIN,businessaicode.mtls.googleapis.com,AI Services
+- DOMAIN,businessaicode.us.rep.googleapis.com,AI Services
+- DOMAIN,businessaicode.eu.rep.googleapis.com,AI Services
+# Shared Google services stay on their existing paths outside the CLI.
+- AND,((PROCESS-NAME,agy),(OR,((DOMAIN,oauth2.googleapis.com),(DOMAIN,sts.googleapis.com),(DOMAIN,www.googleapis.com),(DOMAIN,serviceusage.googleapis.com),(DOMAIN,cloudresourcemanager.googleapis.com)))),AI Services
+- AND,((PROCESS-NAME,agy),(OR,((DOMAIN,aiplatform.googleapis.com),(DOMAIN,aiplatform.mtls.googleapis.com),(DOMAIN,aiplatform.us.rep.googleapis.com),(DOMAIN,aiplatform.eu.rep.googleapis.com),(DOMAIN-WILDCARD,*-aiplatform.googleapis.com)))),AI Services
+- AND,((PROCESS-NAME,agy),(OR,((DOMAIN,discoveryengine.googleapis.com),(DOMAIN,us-discoveryengine.googleapis.com),(DOMAIN,eu-discoveryengine.googleapis.com),(DOMAIN,discoveryengine.mtls.googleapis.com),(DOMAIN,us-discoveryengine.mtls.googleapis.com),(DOMAIN,eu-discoveryengine.mtls.googleapis.com)))),AI Services
 # These shared endpoints can time out on the google-cn direct route.
 # Keep the rest of that provider and the separate push notification rules intact.
 - DOMAIN,www.gstatic.com,Proxy Select
+- DOMAIN,www.googletagmanager.com,Proxy Select
 - DOMAIN,ssl.gstatic.com,Proxy Select
 - DOMAIN,fonts.gstatic.com,Proxy Select
 - DOMAIN,fonts.googleapis.com,Proxy Select
